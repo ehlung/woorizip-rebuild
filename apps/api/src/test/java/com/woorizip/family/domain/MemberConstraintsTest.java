@@ -42,9 +42,9 @@ class MemberConstraintsTest {
 
 	@Test
 	void 한_사용자가_활성_상태로_두_가족에_속할_수_없다() {
-		User user = users.save(new User("할머니", ScreenSize.LARGE));
-		Family first = families.save(new Family("우리집", "ABCD2345"));
-		Family second = families.save(new Family("큰집", "EFGH6789"));
+		User user = users.save(new User("할머니", ScreenSize.LARGE, NOW));
+		Family first = families.save(new Family("우리집", "ABCD2345", NOW));
+		Family second = families.save(new Family("큰집", "EFGH6789", NOW));
 		members.saveAndFlush(Member.owner(first, user, "할머니", NOW));
 
 		assertThatThrownBy(() -> members.saveAndFlush(Member.member(second, user, "할머니", NOW)))
@@ -54,9 +54,9 @@ class MemberConstraintsTest {
 
 	@Test
 	void 가족을_나간_기록이_있어도_새_가족에_들어갈_수_있다() {
-		User user = users.save(new User("아빠", ScreenSize.MEDIUM));
-		Family first = families.save(new Family("우리집", "ABCD2345"));
-		Family second = families.save(new Family("새집", "EFGH6789"));
+		User user = users.save(new User("아빠", ScreenSize.MEDIUM, NOW));
+		Family first = families.save(new Family("우리집", "ABCD2345", NOW));
+		Family second = families.save(new Family("새집", "EFGH6789", NOW));
 		Member left = members.saveAndFlush(Member.member(first, user, "아빠", NOW));
 		left.leave(NOW.plusSeconds(60));
 		members.saveAndFlush(left);
@@ -69,9 +69,9 @@ class MemberConstraintsTest {
 
 	@Test
 	void 한_가족에_활성_방장은_한_명이다() {
-		User mom = users.save(new User("엄마", ScreenSize.MEDIUM));
-		User dad = users.save(new User("아빠", ScreenSize.MEDIUM));
-		Family family = families.save(new Family("우리집", "ABCD2345"));
+		User mom = users.save(new User("엄마", ScreenSize.MEDIUM, NOW));
+		User dad = users.save(new User("아빠", ScreenSize.MEDIUM, NOW));
+		Family family = families.save(new Family("우리집", "ABCD2345", NOW));
 		members.saveAndFlush(Member.owner(family, mom, "엄마", NOW));
 
 		assertThatThrownBy(() -> members.saveAndFlush(Member.owner(family, dad, "아빠", NOW)))
@@ -81,8 +81,8 @@ class MemberConstraintsTest {
 
 	@Test
 	void 구성원_이름의_처음_값은_가입_때_받은_이름이다() {
-		User user = users.save(new User("막내", ScreenSize.SMALL));
-		Family family = families.save(new Family("우리집", "ABCD2345"));
+		User user = users.save(new User("막내", ScreenSize.SMALL, NOW));
+		Family family = families.save(new Family("우리집", "ABCD2345", NOW));
 
 		Member member = members.saveAndFlush(Member.owner(family, user, "딸", NOW));
 
@@ -92,15 +92,15 @@ class MemberConstraintsTest {
 
 	@Test
 	void 초대_코드에_헷갈리는_글자가_들어가면_거부한다() {
-		assertThatThrownBy(() -> families.saveAndFlush(new Family("우리집", "ABCD0O1I")))
+		assertThatThrownBy(() -> families.saveAndFlush(new Family("우리집", "ABCD0O1I", NOW)))
 			.isInstanceOf(DataIntegrityViolationException.class)
 			.hasMessageContaining("families_invite_code_check");
 	}
 
 	@Test
 	void 대소문자만_다른_같은_이메일로_두_계정을_만들_수_없다() {
-		User first = users.save(new User("첫째", ScreenSize.MEDIUM));
-		User second = users.save(new User("둘째", ScreenSize.MEDIUM));
+		User first = users.save(new User("첫째", ScreenSize.MEDIUM, NOW));
+		User second = users.save(new User("둘째", ScreenSize.MEDIUM, NOW));
 		identities.saveAndFlush(UserIdentity.email(first, "Family@Example.com", "hash"));
 
 		assertThatThrownBy(() -> identities.saveAndFlush(UserIdentity.email(second, "family@example.com ", "hash")))
@@ -110,7 +110,7 @@ class MemberConstraintsTest {
 
 	@Test
 	void 이메일_로그인에는_비밀번호_해시가_있어야_한다() {
-		User user = users.save(new User("엄마", ScreenSize.MEDIUM));
+		User user = users.save(new User("엄마", ScreenSize.MEDIUM, NOW));
 
 		assertThatThrownBy(() -> identities.saveAndFlush(UserIdentity.email(user, "mom@example.com", null)))
 			.isInstanceOf(DataIntegrityViolationException.class)
