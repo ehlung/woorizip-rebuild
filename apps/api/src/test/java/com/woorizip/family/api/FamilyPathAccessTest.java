@@ -5,12 +5,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 import com.woorizip.TestClockConfiguration;
 import com.woorizip.TestcontainersConfiguration;
+import com.woorizip.common.family.CurrentMember;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -24,6 +26,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -32,6 +35,10 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  *
  * <p>등록된 API 목록에서 {@code /families/{...}}로 시작하는 경로를 모두 찾아 검사한다. 가족 API를 새로 만들면 이
  * 테스트가 그 API도 함께 검사한다. 요청 본문이 필요한 API도 권한 확인이 본문 검사보다 먼저라 빈 본문으로 404를 받는다.
+ *
+ * <p>가족 경로의 API가 모두 {@link CurrentMember}를 인자로 받는지도 확인한다. 이 값은 권한 확인 인터셉터만 만들므로,
+ * 인터셉터의 경로 판단이 컨트롤러와 어긋나 확인을 건너뛰어도 컨트롤러는 실행되지 못하고 오류가 난다. Spring 문서가
+ * 인터셉터를 보안 계층으로 쓸 때 경고하는 경우를 이렇게 막는다(docs/plans/family.md).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -75,6 +82,30 @@ class FamilyPathAccessTest {
 
 		// 검사할 API를 하나도 찾지 못해 그냥 통과하는 일이 없게, 지금 있는 가족 API가 들어 있는지 본다.
 		assertThat(checked).contains("GET /families/{familyId}", "GET /families/{familyId}/members");
+	}
+
+	@Test
+	void 가족_경로의_API는_모두_확인된_구성원을_인자로_받는다() {
+		List<String> missing = new ArrayList<>();
+		List<String> checked = new ArrayList<>();
+		this.mappings.getHandlerMethods().forEach((info, handler) -> {
+			if (info.getPatternValues().stream().noneMatch(pattern -> pattern.startsWith("/families/{"))) {
+				return;
+			}
+			String name = handler.getBeanType().getSimpleName() + "." + handler.getMethod().getName();
+			checked.add(name);
+			if (!takesCurrentMember(handler)) {
+				missing.add(name);
+			}
+		});
+
+		assertThat(checked).isNotEmpty();
+		assertThat(missing).as("CurrentMember를 받지 않는 가족 경로 API").isEmpty();
+	}
+
+	private static boolean takesCurrentMember(HandlerMethod handler) {
+		return Arrays.stream(handler.getMethodParameters())
+			.anyMatch(parameter -> parameter.getParameterType() == CurrentMember.class);
 	}
 
 	private List<Endpoint> familyEndpoints() {
