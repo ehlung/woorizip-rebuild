@@ -319,6 +319,7 @@ API: 확인 값 검증 → 계정 생성, access token과 refresh token 발급
 | --- | --- | --- |
 | 한 사용자는 활성 가족 하나에만 속한다 | `UNIQUE (user_id) WHERE status = 'ACTIVE'` | 0 |
 | 한 가족은 최대 20명 | 가입할 때 가족 행을 잠그고(`SELECT ... FOR UPDATE`) 활성 구성원 수를 확인한다 | 0 |
+| 틀린 초대 코드는 같은 사용자당 1시간에 10번까지 | 틀린 입력을 `invite_code_failures`에 쌓고 1시간 안의 행 수를 센다. 넘으면 확인과 참여를 모두 막는다([plans/family.md](plans/family.md) PR 2) | 0 |
 | 같은 가족에는 활성 소속이 하나다 (여러 가족 소속) | `UNIQUE (family_id, user_id) WHERE status = 'ACTIVE'` | 3 |
 
 3단계에 여러 가족 소속을 열 때 바뀌는 범위:
