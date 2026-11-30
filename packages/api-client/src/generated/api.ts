@@ -5,6 +5,19 @@
  * OpenAPI spec version: v0
  */
 import { apiFetch } from '../http';
+export interface AcceptRequest {
+  /**
+     * @minLength 0
+     * @maxLength 20
+     */
+  inviteCode: string;
+  /**
+     * @minLength 0
+     * @maxLength 20
+     */
+  relation: string;
+}
+
 export interface ApiFieldError {
   field: string;
   message: string;
@@ -28,6 +41,9 @@ export const ApiProblemCode = {
   EMAIL_ALREADY_REGISTERED: 'EMAIL_ALREADY_REGISTERED',
   PASSWORD_RESET_TOKEN_INVALID: 'PASSWORD_RESET_TOKEN_INVALID',
   ALREADY_IN_FAMILY: 'ALREADY_IN_FAMILY',
+  FAMILY_FULL: 'FAMILY_FULL',
+  INVITE_CODE_INVALID: 'INVITE_CODE_INVALID',
+  INVITE_CODE_LOCKED: 'INVITE_CODE_LOCKED',
   LOGIN_FAILED: 'LOGIN_FAILED',
   LOGIN_LOCKED: 'LOGIN_LOCKED',
   PASSWORD_RESET_REQUIRED: 'PASSWORD_RESET_REQUIRED',
@@ -73,6 +89,12 @@ export interface FamilyInfo {
   name?: string;
 }
 
+export interface InvitePreview {
+  familyName?: string;
+  memberCount?: number;
+  ownerName?: string;
+}
+
 export interface LoginRequest {
   /**
      * @minLength 0
@@ -80,6 +102,14 @@ export interface LoginRequest {
      */
   email: string;
   password: string;
+}
+
+export interface LookupRequest {
+  /**
+     * @minLength 0
+     * @maxLength 20
+     */
+  inviteCode: string;
 }
 
 export type MemberInfoRole = typeof MemberInfoRole[keyof typeof MemberInfoRole];
@@ -707,6 +737,86 @@ export const members = async (familyId: number, options?: Parameters<typeof apiF
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type acceptResponse201 = {
+  data: FamilyInfo
+  status: 201
+}
+
+export type acceptResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 201>
+}
+
+export type acceptResponseSuccess = (acceptResponse201) & {
+  headers: Headers;
+};
+export type acceptResponseError = (acceptResponseDefault) & {
+  headers: Headers;
+};
+
+export type acceptResponse = (acceptResponseSuccess | acceptResponseError)
+
+export const getAcceptUrl = () => {
+
+
+
+
+  return `/family-invites/accept`
+}
+
+export const accept = async (acceptRequest: AcceptRequest, options?: Parameters<typeof apiFetch>[1]): Promise<acceptResponse> => {
+
+  return apiFetch<acceptResponse>(getAcceptUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(acceptRequest)
+  }
+);}
+
+
+
+export type lookupResponse200 = {
+  data: InvitePreview
+  status: 200
+}
+
+export type lookupResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type lookupResponseSuccess = (lookupResponse200) & {
+  headers: Headers;
+};
+export type lookupResponseError = (lookupResponseDefault) & {
+  headers: Headers;
+};
+
+export type lookupResponse = (lookupResponseSuccess | lookupResponseError)
+
+export const getLookupUrl = () => {
+
+
+
+
+  return `/family-invites/lookup`
+}
+
+export const lookup = async (lookupRequest: LookupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<lookupResponse> => {
+
+  return apiFetch<lookupResponse>(getLookupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(lookupRequest)
   }
 );}
 

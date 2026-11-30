@@ -29,4 +29,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 			ORDER BY m.joinedAt, m.id""")
 	List<Member> findActiveByFamily(@Param("familyId") long familyId);
 
+	long countByFamilyIdAndStatus(long familyId, MemberStatus status);
+
 }

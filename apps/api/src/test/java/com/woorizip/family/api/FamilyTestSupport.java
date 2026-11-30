@@ -51,6 +51,16 @@ class FamilyTestSupport {
 		return ((Number) JsonPath.read(body, "$.familyId")).longValue();
 	}
 
+	String inviteCodeOf(String token, long familyId) throws Exception {
+		String body = get(token, "/families/" + familyId).andReturn().getResponse().getContentAsString();
+		return JsonPath.read(body, "$.inviteCode");
+	}
+
+	long userIdOf(String token) throws Exception {
+		String body = get(token, "/me").andReturn().getResponse().getContentAsString();
+		return ((Number) JsonPath.read(body, "$.userId")).longValue();
+	}
+
 	ResultActions get(String token, String path) throws Exception {
 		return this.mvc.perform(MockMvcRequestBuilders.get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
 	}
