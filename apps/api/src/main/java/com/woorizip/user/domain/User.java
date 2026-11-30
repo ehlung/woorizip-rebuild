@@ -10,7 +10,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.CreationTimestamp;
 
 /** 서비스 계정. 가족 리소스의 권한은 {@code Member}로 판단한다 (ADR 0008). */
 @Entity
@@ -28,16 +27,16 @@ public class User {
 	@Column(name = "screen_size", nullable = false, length = 10)
 	private ScreenSize screenSize;
 
-	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
 	protected User() {
 	}
 
-	public User(String name, ScreenSize screenSize) {
+	public User(String name, ScreenSize screenSize, Instant createdAt) {
 		this.name = name;
 		this.screenSize = screenSize;
+		this.createdAt = createdAt;
 	}
 
 	public Long getId() {

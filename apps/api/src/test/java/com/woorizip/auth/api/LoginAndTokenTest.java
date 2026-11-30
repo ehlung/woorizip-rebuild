@@ -337,7 +337,7 @@ class LoginAndTokenTest {
 	private String newUser() {
 		String email = newEmail();
 		this.tx.executeWithoutResult(status -> {
-			User user = this.users.save(new User("엄마", ScreenSize.LARGE));
+			User user = this.users.save(new User("엄마", ScreenSize.LARGE, this.clock.instant()));
 			this.identities.save(UserIdentity.email(user, email, this.passwordEncoder.encode(PASSWORD)));
 		});
 		return email;

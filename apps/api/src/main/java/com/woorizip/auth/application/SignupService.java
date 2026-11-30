@@ -159,7 +159,7 @@ public class SignupService {
 		if (this.identities.existsByProviderAndSubject(IdentityProvider.EMAIL, ticket.getEmail())) {
 			throw new ApiException(ErrorCode.EMAIL_ALREADY_REGISTERED);
 		}
-		User user = this.users.save(new User(command.name().strip(), command.screenSize()));
+		User user = this.users.save(new User(command.name().strip(), command.screenSize(), now));
 		try {
 			this.identities.saveAndFlush(
 					UserIdentity.email(user, ticket.getEmail(), this.passwordEncoder.encode(command.password())));

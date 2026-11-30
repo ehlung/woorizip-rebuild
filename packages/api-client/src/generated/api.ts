@@ -27,6 +27,7 @@ export const ApiProblemCode = {
   SIGNUP_TOKEN_INVALID: 'SIGNUP_TOKEN_INVALID',
   EMAIL_ALREADY_REGISTERED: 'EMAIL_ALREADY_REGISTERED',
   PASSWORD_RESET_TOKEN_INVALID: 'PASSWORD_RESET_TOKEN_INVALID',
+  ALREADY_IN_FAMILY: 'ALREADY_IN_FAMILY',
   LOGIN_FAILED: 'LOGIN_FAILED',
   LOGIN_LOCKED: 'LOGIN_LOCKED',
   PASSWORD_RESET_REQUIRED: 'PASSWORD_RESET_REQUIRED',
@@ -44,12 +45,32 @@ export interface ApiProblem {
   type?: string;
 }
 
+export interface CreateFamilyRequest {
+  /**
+     * @minLength 0
+     * @maxLength 20
+     */
+  name: string;
+  /**
+     * @minLength 0
+     * @maxLength 20
+     */
+  relation: string;
+}
+
 export interface EmailCodeRequest {
   /**
      * @minLength 0
      * @maxLength 320
      */
   email: string;
+}
+
+export interface FamilyInfo {
+  createdAt?: string;
+  familyId?: number;
+  inviteCode?: string;
+  name?: string;
 }
 
 export interface LoginRequest {
@@ -59,6 +80,42 @@ export interface LoginRequest {
      */
   email: string;
   password: string;
+}
+
+export type MemberInfoRole = typeof MemberInfoRole[keyof typeof MemberInfoRole];
+
+
+export const MemberInfoRole = {
+  OWNER: 'OWNER',
+  MEMBER: 'MEMBER',
+} as const;
+
+export interface MemberInfo {
+  memberId?: number;
+  name?: string;
+  relation?: string;
+  role?: MemberInfoRole;
+}
+
+export type MyAccountScreenSize = typeof MyAccountScreenSize[keyof typeof MyAccountScreenSize];
+
+
+export const MyAccountScreenSize = {
+  SMALL: 'SMALL',
+  MEDIUM: 'MEDIUM',
+  LARGE: 'LARGE',
+} as const;
+
+export interface MyFamily {
+  familyId?: number;
+  name?: string;
+}
+
+export interface MyAccount {
+  family?: MyFamily;
+  name?: string;
+  screenSize?: MyAccountScreenSize;
+  userId?: number;
 }
 
 export interface RefreshRequest {
@@ -530,5 +587,165 @@ export const refresh = async (refreshRequest: RefreshRequest, options?: Paramete
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(refreshRequest)
+  }
+);}
+
+
+
+export type createResponse201 = {
+  data: FamilyInfo
+  status: 201
+}
+
+export type createResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 201>
+}
+
+export type createResponseSuccess = (createResponse201) & {
+  headers: Headers;
+};
+export type createResponseError = (createResponseDefault) & {
+  headers: Headers;
+};
+
+export type createResponse = (createResponseSuccess | createResponseError)
+
+export const getCreateUrl = () => {
+
+
+
+
+  return `/families`
+}
+
+export const create = async (createFamilyRequest: CreateFamilyRequest, options?: Parameters<typeof apiFetch>[1]): Promise<createResponse> => {
+
+  return apiFetch<createResponse>(getCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createFamilyRequest)
+  }
+);}
+
+
+
+export type getResponse200 = {
+  data: FamilyInfo
+  status: 200
+}
+
+export type getResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type getResponseSuccess = (getResponse200) & {
+  headers: Headers;
+};
+export type getResponseError = (getResponseDefault) & {
+  headers: Headers;
+};
+
+export type getResponse = (getResponseSuccess | getResponseError)
+
+export const getGetUrl = (familyId: number,) => {
+
+
+
+
+  return `/families/${familyId}`
+}
+
+export const get = async (familyId: number, options?: Parameters<typeof apiFetch>[1]): Promise<getResponse> => {
+
+  return apiFetch<getResponse>(getGetUrl(familyId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type membersResponse200 = {
+  data: MemberInfo[]
+  status: 200
+}
+
+export type membersResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type membersResponseSuccess = (membersResponse200) & {
+  headers: Headers;
+};
+export type membersResponseError = (membersResponseDefault) & {
+  headers: Headers;
+};
+
+export type membersResponse = (membersResponseSuccess | membersResponseError)
+
+export const getMembersUrl = (familyId: number,) => {
+
+
+
+
+  return `/families/${familyId}/members`
+}
+
+export const members = async (familyId: number, options?: Parameters<typeof apiFetch>[1]): Promise<membersResponse> => {
+
+  return apiFetch<membersResponse>(getMembersUrl(familyId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type meResponse200 = {
+  data: MyAccount
+  status: 200
+}
+
+export type meResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type meResponseSuccess = (meResponse200) & {
+  headers: Headers;
+};
+export type meResponseError = (meResponseDefault) & {
+  headers: Headers;
+};
+
+export type meResponse = (meResponseSuccess | meResponseError)
+
+export const getMeUrl = () => {
+
+
+
+
+  return `/me`
+}
+
+export const me = async ( options?: Parameters<typeof apiFetch>[1]): Promise<meResponse> => {
+
+  return apiFetch<meResponse>(getMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
