@@ -1,0 +1,25 @@
+package com.woorizip.question.domain;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface FamilyQuestionRepository extends JpaRepository<FamilyQuestion, Long> {
+
+	/** 지금까지 배정한 마지막 주차. 아직 없으면 null이다. */
+	@Query("SELECT MAX(fq.weekNumber) FROM FamilyQuestion fq WHERE fq.family.id = :familyId")
+	Integer findLastWeek(@Param("familyId") long familyId);
+
+	/** 이번 주 질문(가장 최근 주차). */
+	@EntityGraph(attributePaths = "question")
+	Optional<FamilyQuestion> findFirstByFamilyIdOrderByWeekNumberDesc(long familyId);
+
+	/** 지금까지 배정된 질문, 최근 주차부터. */
+	@EntityGraph(attributePaths = "question")
+	List<FamilyQuestion> findByFamilyIdOrderByWeekNumberDesc(long familyId);
+
+}

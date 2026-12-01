@@ -27,6 +27,10 @@ public class Family {
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
+	/** 다음 질문을 배정할 시각. 비어 있으면 더 배정할 질문이 없다(docs/plans/questions.md). */
+	@Column(name = "next_question_at")
+	private Instant nextQuestionAt;
+
 	protected Family() {
 	}
 
@@ -46,6 +50,19 @@ public class Family {
 
 	public String getInviteCode() {
 		return inviteCode;
+	}
+
+	public void scheduleNextQuestion(Instant at) {
+		this.nextQuestionAt = at;
+	}
+
+	/** 질문 은행을 다 써서 더 배정하지 않는다. */
+	public void stopQuestions() {
+		this.nextQuestionAt = null;
+	}
+
+	public Instant getNextQuestionAt() {
+		return this.nextQuestionAt;
 	}
 
 	public Instant getCreatedAt() {

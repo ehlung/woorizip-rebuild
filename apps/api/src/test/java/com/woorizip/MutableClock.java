@@ -18,6 +18,14 @@ public class MutableClock extends Clock {
 		this.now = this.now.plus(duration);
 	}
 
+	/** 앞으로만 옮긴다. 다른 테스트와 시계를 나눠 쓰므로 뒤로 돌리지 않는다. */
+	public void advanceTo(Instant target) {
+		if (target.isBefore(this.now)) {
+			throw new IllegalArgumentException("시계는 앞으로만 옮긴다: " + target + " < " + this.now);
+		}
+		this.now = target.truncatedTo(ChronoUnit.MICROS);
+	}
+
 	@Override
 	public Instant instant() {
 		return this.now;
