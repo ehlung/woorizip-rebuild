@@ -61,7 +61,16 @@ export interface ApiProblem {
   type?: string;
 }
 
+export type CreateFamilyRequestFirstQuestionWeek = typeof CreateFamilyRequestFirstQuestionWeek[keyof typeof CreateFamilyRequestFirstQuestionWeek];
+
+
+export const CreateFamilyRequestFirstQuestionWeek = {
+  NEXT_MONDAY: 'NEXT_MONDAY',
+  FOLLOWING_MONDAY: 'FOLLOWING_MONDAY',
+} as const;
+
 export interface CreateFamilyRequest {
+  firstQuestionWeek?: CreateFamilyRequestFirstQuestionWeek;
   /**
      * @minLength 0
      * @maxLength 20
@@ -233,6 +242,12 @@ export interface VerifyResetCodeRequest {
 export interface VerifyResetCodeResponse {
   expiresAt?: string;
   resetToken?: string;
+}
+
+export interface WeeklyQuestion {
+  assignedAt?: string;
+  text?: string;
+  weekNumber?: number;
 }
 
 export type HTTPStatusCode1xx = 100 | 101 | 102 | 103;
@@ -732,6 +747,86 @@ export const getMembersUrl = (familyId: number,) => {
 export const members = async (familyId: number, options?: Parameters<typeof apiFetch>[1]): Promise<membersResponse> => {
 
   return apiFetch<membersResponse>(getMembersUrl(familyId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type allResponse200 = {
+  data: WeeklyQuestion[]
+  status: 200
+}
+
+export type allResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type allResponseSuccess = (allResponse200) & {
+  headers: Headers;
+};
+export type allResponseError = (allResponseDefault) & {
+  headers: Headers;
+};
+
+export type allResponse = (allResponseSuccess | allResponseError)
+
+export const getAllUrl = (familyId: number,) => {
+
+
+
+
+  return `/families/${familyId}/questions`
+}
+
+export const all = async (familyId: number, options?: Parameters<typeof apiFetch>[1]): Promise<allResponse> => {
+
+  return apiFetch<allResponse>(getAllUrl(familyId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type currentResponse200 = {
+  data: WeeklyQuestion
+  status: 200
+}
+
+export type currentResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type currentResponseSuccess = (currentResponse200) & {
+  headers: Headers;
+};
+export type currentResponseError = (currentResponseDefault) & {
+  headers: Headers;
+};
+
+export type currentResponse = (currentResponseSuccess | currentResponseError)
+
+export const getCurrentUrl = (familyId: number,) => {
+
+
+
+
+  return `/families/${familyId}/questions/current`
+}
+
+export const current = async (familyId: number, options?: Parameters<typeof apiFetch>[1]): Promise<currentResponse> => {
+
+  return apiFetch<currentResponse>(getCurrentUrl(familyId),
   {
     ...options,
     method: 'GET'

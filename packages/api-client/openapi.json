@@ -450,6 +450,83 @@
         "tags" : [ "family-controller" ]
       }
     },
+    "/families/{familyId}/questions" : {
+      "get" : {
+        "operationId" : "all",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WeeklyQuestion"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
+    "/families/{familyId}/questions/current" : {
+      "get" : {
+        "operationId" : "current",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeeklyQuestion"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
     "/family-invites/accept" : {
       "post" : {
         "operationId" : "accept",
@@ -620,6 +697,10 @@
       "CreateFamilyRequest" : {
         "type" : "object",
         "properties" : {
+          "firstQuestionWeek" : {
+            "type" : "string",
+            "enum" : [ "NEXT_MONDAY", "FOLLOWING_MONDAY" ]
+          },
           "name" : {
             "type" : "string",
             "maxLength" : 20,
@@ -886,6 +967,22 @@
           },
           "resetToken" : {
             "type" : "string"
+          }
+        }
+      },
+      "WeeklyQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "assignedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "weekNumber" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       }
