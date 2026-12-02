@@ -1,0 +1,53 @@
+# 업로드 주소 서명이 실제 S3에서 크기, 형식, 경로, 만료 조건을 지키는지 개발용 버킷에서 확인한다 (A-08, A-09).
+#
+# ADR 0016: S3 고유 동작은 PR마다가 아니라 main에 병합된 뒤 확인한다. AWS에는 GitHub OIDC로 받은 임시 자격 증명으로만
+# 접근하고, 저장소와 CI 비밀값에 AWS 키를 두지 않는다.
+# 역할(woorizip-github-dev-bucket-test)은 이 저장소 main 브랜치의 워크플로만 맡을 수 있고, 개발용 버킷만 다룬다
+# (docs/plans/answers.md). 역할 ARN에 계정 ID가 들어 있어 파일에 쓰지 않고 저장소 변수로 받는다.
+name: s3-dev-bucket
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/src/main/java/com/woorizip/infra/storage/**'
+      - 'apps/api/src/test/java/com/woorizip/infra/storage/**'
+      - 'apps/api/build.gradle.kts'
+      - 'apps/api/gradle/**'
+      - '.github/workflows/s3-dev-bucket.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  test:
+    name: s3-dev-bucket-test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEV_BUCKET_TEST_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          # 공개 저장소라 실행 기록을 누구나 본다. 계정 ID를 가린다.
+          mask-aws-account-id: true
+      - name: 개발용 버킷 테스트
+        env:
+          WOORIZIP_S3_TEST_BUCKET: woorizip-dev-videos
+          WOORIZIP_S3_TEST_REGION: ap-northeast-2
+        run: ./gradlew test --tests '*S3PostPolicyRealBucketTest'
+      # 버킷 이름 환경 변수가 빠지면 테스트가 건너뛰어지고도 성공으로 끝난다. 실제로 돌았는지 확인한다.
+      - name: 건너뛴 테스트가 없는지 확인
+        run: |
+          report=build/test-results/test/TEST-com.woorizip.infra.storage.S3PostPolicyRealBucketTest.xml
+          grep -q 'skipped="0"' "$report" || { echo "개발용 버킷 테스트가 건너뛰어졌습니다."; exit 1; }

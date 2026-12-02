@@ -32,6 +32,11 @@ public enum ErrorCode {
 	LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인에 여러 번 실패했습니다. 잠시 뒤에 다시 시도해 주세요."),
 	PASSWORD_RESET_REQUIRED(HttpStatus.FORBIDDEN, "로그인에 너무 많이 실패했습니다. 비밀번호를 재설정해 주세요."),
 	REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해 주세요."),
+	QUESTION_NOT_CURRENT(HttpStatus.CONFLICT, "이번 주 질문이 바뀌었습니다. 새 질문을 확인해 주세요."),
+	RETAKE_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "오늘은 더 다시 찍을 수 없습니다. 내일 다시 해 주세요."),
+	UPLOAD_NOT_COMPLETED(HttpStatus.CONFLICT, "영상이 아직 다 올라가지 않았습니다. 다시 올려 주세요."),
+	UPLOAD_INVALID(HttpStatus.BAD_REQUEST, "올린 영상의 형식이나 크기가 맞지 않습니다. 다시 찍어 주세요."),
+	UPLOAD_SESSION_EXPIRED(HttpStatus.GONE, "올릴 수 있는 시간이 지났습니다. 처음부터 다시 올려 주세요."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
 
 	private final HttpStatus status;

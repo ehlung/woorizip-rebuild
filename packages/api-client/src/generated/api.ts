@@ -48,6 +48,11 @@ export const ApiProblemCode = {
   LOGIN_LOCKED: 'LOGIN_LOCKED',
   PASSWORD_RESET_REQUIRED: 'PASSWORD_RESET_REQUIRED',
   REFRESH_TOKEN_INVALID: 'REFRESH_TOKEN_INVALID',
+  QUESTION_NOT_CURRENT: 'QUESTION_NOT_CURRENT',
+  RETAKE_LIMIT_EXCEEDED: 'RETAKE_LIMIT_EXCEEDED',
+  UPLOAD_NOT_COMPLETED: 'UPLOAD_NOT_COMPLETED',
+  UPLOAD_INVALID: 'UPLOAD_INVALID',
+  UPLOAD_SESSION_EXPIRED: 'UPLOAD_SESSION_EXPIRED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -59,6 +64,21 @@ export interface ApiProblem {
   status: number;
   title?: string;
   type?: string;
+}
+
+export type CompletedUploadAnalysisStatus = typeof CompletedUploadAnalysisStatus[keyof typeof CompletedUploadAnalysisStatus];
+
+
+export const CompletedUploadAnalysisStatus = {
+  ANALYZING: 'ANALYZING',
+  READY: 'READY',
+  ANALYSIS_FAILED: 'ANALYSIS_FAILED',
+} as const;
+
+export interface CompletedUpload {
+  analysisStatus?: CompletedUploadAnalysisStatus;
+  answerId?: number;
+  weekNumber?: number;
 }
 
 export type CreateFamilyRequestFirstQuestionWeek = typeof CreateFamilyRequestFirstQuestionWeek[keyof typeof CreateFamilyRequestFirstQuestionWeek];
@@ -98,10 +118,32 @@ export interface FamilyInfo {
   name?: string;
 }
 
+export interface FormField {
+  name?: string;
+  value?: string;
+}
+
 export interface InvitePreview {
   familyName?: string;
   memberCount?: number;
   ownerName?: string;
+}
+
+export interface IssueRequest {
+  /** @exclusiveMinimum 0 */
+  weekNumber: number;
+}
+
+export interface UploadForm {
+  expiresAt?: string;
+  fields?: FormField[];
+  url?: string;
+}
+
+export interface IssuedSession {
+  retake?: boolean;
+  sessionId?: string;
+  upload?: UploadForm;
 }
 
 export interface LoginRequest {
@@ -830,6 +872,89 @@ export const current = async (familyId: number, options?: Parameters<typeof apiF
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export type issueResponse201 = {
+  data: IssuedSession
+  status: 201
+}
+
+export type issueResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 201>
+}
+
+export type issueResponseSuccess = (issueResponse201) & {
+  headers: Headers;
+};
+export type issueResponseError = (issueResponseDefault) & {
+  headers: Headers;
+};
+
+export type issueResponse = (issueResponseSuccess | issueResponseError)
+
+export const getIssueUrl = (familyId: number,) => {
+
+
+
+
+  return `/families/${familyId}/upload-sessions`
+}
+
+export const issue = async (familyId: number,
+    issueRequest: IssueRequest, options?: Parameters<typeof apiFetch>[1]): Promise<issueResponse> => {
+
+  return apiFetch<issueResponse>(getIssueUrl(familyId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(issueRequest)
+  }
+);}
+
+
+
+export type completeResponse200 = {
+  data: CompletedUpload
+  status: 200
+}
+
+export type completeResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type completeResponseSuccess = (completeResponse200) & {
+  headers: Headers;
+};
+export type completeResponseError = (completeResponseDefault) & {
+  headers: Headers;
+};
+
+export type completeResponse = (completeResponseSuccess | completeResponseError)
+
+export const getCompleteUrl = (familyId: number,
+    sessionId: string,) => {
+
+
+
+
+  return `/families/${familyId}/upload-sessions/${sessionId}/complete`
+}
+
+export const complete = async (familyId: number,
+    sessionId: string, options?: Parameters<typeof apiFetch>[1]): Promise<completeResponse> => {
+
+  return apiFetch<completeResponse>(getCompleteUrl(familyId,sessionId),
+  {
+    ...options,
+    method: 'POST'
 
 
   }
