@@ -1,10 +1,10 @@
 # 현황
 
-기준일: 2026-12-01
+기준일: 2026-12-02
 
 ## 지금 하는 일
 
-0단계 구현 중이다. 가입·로그인은 PR 4개로 나눠 모두 병합했다([plans/auth.md](plans/auth.md)). 가족 기능도 PR 2개(가족 기반, 초대 코드로 참여)로 나눠 모두 병합했다([plans/family.md](plans/family.md)). 주간 질문 배정도 병합했고([plans/questions.md](plans/questions.md)), 다음은 답변 업로드와 보기다. 그 뒤 앱 화면을 몰아서 만든다. 작업 순서, 정한 것, 계획과 달라진 것은 `plans/`의 계획 문서에 적는다. 코드는 브랜치에서 작업하고 PR로 병합한다.
+0단계 구현 중이다. 가입·로그인은 PR 4개로 나눠 모두 병합했다([plans/auth.md](plans/auth.md)). 가족 기능도 PR 2개(가족 기반, 초대 코드로 참여)로 나눠 모두 병합했다([plans/family.md](plans/family.md)). 주간 질문 배정도 병합했다([plans/questions.md](plans/questions.md)). 지금은 답변 업로드와 보기를 시작했고, 업로드 주소 서명이 실제 S3에서 막히는지 개발용 버킷으로 확인하는 중이다([plans/answers.md](plans/answers.md)). 그 뒤 앱 화면을 몰아서 만든다. 작업 순서, 정한 것, 계획과 달라진 것은 `plans/`의 계획 문서에 적는다. 코드는 브랜치에서 작업하고 PR로 병합한다.
 
 ## 로드맵
 
@@ -27,7 +27,7 @@
 | [ADR](adr/) | 20개 중 16개 채택(0001~0004, 0006~0011, 0014~0016, 0018~0020), 2개 제안(0005, 0012) |
 | [03-architecture.md](03-architecture.md) | 초안 완료. 미정 항목은 12장 |
 | [04-evaluation.md](04-evaluation.md) | 초안 완료 (assertion 91개 중 29개 통과, rubric 초안, 운영 지표 기준값 초안) |
-| [plans/](plans/) | 작업 단위별 계획과 진행. [가입·로그인](plans/auth.md)(완료), [가족](plans/family.md)(완료), [주간 질문](plans/questions.md)(완료) |
+| [plans/](plans/) | 작업 단위별 계획과 진행. [가입·로그인](plans/auth.md)(완료), [가족](plans/family.md)(완료), [주간 질문](plans/questions.md)(완료), [답변](plans/answers.md)(진행 중) |
 | [product-ideas.md](product-ideas.md) | 계속 쓰고 싶게 만드는 기획 아이디어. 0단계 밖, 1차 피드백 뒤 방향 검토 때 고른다 |
 | [README.md](../README.md) | 새 구조에 맞게 다시 씀 |
 | [user-flows.md](user-flows.md) | 단계 표시와 지금까지의 결정 반영 |

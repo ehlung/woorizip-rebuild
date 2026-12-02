@@ -85,7 +85,7 @@ flowchart LR
 | UploadSession | 영상 업로드 한 건. 업로드 주소, 만료 시각, 완료 여부 | 0 |
 | Answer | 구성원이 질문에 남긴 영상 답변. 현재 영상, 제목, 요약, 썸네일, 분석 상태 | 0 |
 | AnalysisJob | 답변의 영상 하나에 대한 분석 작업. 시도 번호, lease, 재시도 예정 시각 | 0 |
-| Reaction | 답변에 대한 반응. 구성원당 답변 하나에 반응 하나 | 0 |
+| Reaction | 답변에 대한 반응. 구성원은 답변 하나에 반응 종류마다 하나씩 남긴다([plans/answers.md](plans/answers.md)) | 0 |
 | PushDevice | 푸시 알림을 받을 기기 토큰 | 0 |
 | PushDelivery | 보낼 푸시 알림 한 건. 받는 사람, 내용, 발송 상태 | 0 |
 | Comment | 답변에 달린 댓글 | 1 |
