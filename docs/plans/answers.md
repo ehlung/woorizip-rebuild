@@ -31,18 +31,25 @@ AI 워커(Python, [ADR 0011](../adr/0011-ai-worker-framework.md))와 내부 API 
 
 ## 정해야 할 것
 
+없다. 업로드 주소를 만드는 방법은 2026-12-03에 정했다(아래 "정한 것"). 정하기까지 확인한 내용은 다음과 같다.
+
 - 업로드 주소를 만드는 방법. ADR 0003은 크기 범위를 서명에 넣으려고 POST 방식 업로드(정책으로 조건을 거는 방식)를 정했다. 그런데 AWS SDK for Java 2.x는 POST 방식 주소를 만들어 주지 않는다. SDK 문서는 "You can generate pre-signed URLs for HTTP GET and for HTTP PUT requests."라고만 하고, POST 지원 요청([aws-sdk-java-v2#1493](https://github.com/aws/aws-sdk-java-v2/issues/1493), 2019년부터 열림)의 마지막 공식 답변(2022-04)은 "this feature is in our backlog, but we don't have a timeline for it yet."이다. 직접 서명을 만드는 방법(A)을 추천하지만, S3Mock으로는 서명과 조건이 실제로 막히는지 확인할 수 없어서, 개발용 S3 버킷에서 먼저 확인한 뒤 정한다(2026-12-02 사용자 의견). 서명 코드(`infra.storage.S3PostPolicySigner`)는 먼저 만들었다. 같은 입력을 AWS 공식 Python SDK(botocore 1.44.17)의 `generate_presigned_post`에 넣어 만든 정책과 서명값이 글자까지 같은지 단위 테스트로 확인한다(세션 토큰 있음과 없음 두 경우). 실제 버킷에서 크기 초과, 다른 형식, 다른 경로, 만료가 막히는지는 `S3PostPolicyRealBucketTest`가 확인하고, 환경 변수로 버킷 이름을 줄 때만 돈다.
+  - 2026-12-03 개발용 버킷 `woorizip-dev-videos`에서 5개 모두 통과했다. 조건에 맞는 파일은 올라가고, 크기 초과는 `EntityTooLarge`, 다른 형식과 다른 경로는 `Policy Condition failed`, 만료는 `Policy expired`로 막혔다. 처음에는 응답 코드만 봤는데, 그러면 서명 오류처럼 다른 이유로 막혀도 통과하므로 S3가 돌려준 이유까지 확인하도록 고쳤다. 서명에 넣는 크기 상한을 10배로 풀면 크기 테스트가 실패하는 것도 확인했다.
+  - 2026-12-03 사용자가 A로 확정했다.
 
 ## 정한 것
 
 | 날짜 | 내용 | 이유 |
 | --- | --- | --- |
+| 2026-12-03 | 업로드 주소는 POST 방식 정책 서명을 직접 만들어 발급한다(`infra.storage.S3PostPolicySigner`, 위 "정해야 할 것"의 A) | 사용자 결정. AWS SDK for Java 2.x가 POST 방식 주소를 만들어 주지 않는다. 서명값은 botocore와 글자까지 같고, 실제 S3에서 크기, 형식, 경로, 만료 조건이 지켜지는 것을 확인했다(A-08, A-09 통과) |
+| 2026-12-03 | 개발용 S3 버킷은 사용자의 기존 AWS 계정에 `woorizip-dev-videos`(서울 리전, 범용 버킷, 글로벌 네임스페이스)로 만든다. 퍼블릭 액세스 차단, ACL 비활성화, SSE-S3 암호화는 기본값 그대로 둔다. 2026-12-01에는 "개발용 버킷과 AWS 계정 구성은 ADR 0017과 함께 정한다"고 했는데, 개발용 버킷만 먼저 정했다. 운영 계정과 배포는 그대로 ADR 0017에서 정한다 | 버킷 확인 테스트(A-08, A-09)가 업로드 방식 결정을 막고 있어서 배포 형태보다 먼저 필요하다. 이 계정은 무료 플랜이라 2027-02-12(또는 크레딧을 다 쓸 때)에 닫히고, 90일 안에 유료 플랜으로 올리지 않으면 계정과 내용이 지워진다(AWS Free Tier FAQ, AWS Billing 문서 "free account plan"). 버킷에는 잃어도 되는 테스트 파일만 둔다. 글로벌 네임스페이스를 고른 것은 서명 코드가 botocore와 맞춰 본 주소 형식(`{bucket}.s3.{region}.amazonaws.com`)을 그대로 쓰기 위해서다 |
+| 2026-12-03 | 로컬에서는 IAM 사용자 `woorizip-dev`로 `aws login`(AWS CLI 2.32.0 이상)을 써서 임시 자격 증명을 받는다. 이 사용자는 콘솔 로그인과 MFA를 쓰고, 권한은 이 버킷의 객체 올리기·읽기·지우기와 목록 보기(인라인 정책 `woorizip-dev-videos-bucket`), `SignInLocalDevelopmentAccess`만 준다. 테스트는 SDK의 `signin` 모듈로 이 자격 증명을 읽는다 | 사용자 결정. ADR 0016은 로컬에 "짧게 사는 로그인 자격 증명(IAM Identity Center 등)"을 쓰기로 했다. IAM Identity Center를 계정 하나에서 쓰는 account instance는 "do not support permission sets and therefore do not support access to AWS accounts"(IAM Identity Center 문서)라 쓸 수 없다. organization instance를 쓰려고 AWS Organizations에 들어가면 무료 플랜이 유료 플랜으로 자동으로 바뀐다(AWS Billing 문서). `aws login`은 콘솔 로그인으로 임시 자격 증명을 받고 CLI와 SDK가 최대 12시간까지 자동으로 갱신한다(AWS CLI 문서, AWS SDKs and Tools 참조 문서). Java SDK는 프로필에 `login_session`이 있으면 `signin` 모듈을 찾는다(SDK 소스 `ProfileCredentialsUtils`). 루트로도 `aws login`을 쓸 수 있지만, 모든 권한이 있는 계정이라 일상 작업에는 쓰지 않는다(판단) |
 | 2026-12-02 | 반응은 ❤️ 좋아요, 😂 웃겨요, 🥹 뭉클해요, 👏 대단해요 네 가지로 시작한다. 한 구성원은 한 답변에 종류마다 하나씩 남길 수 있다(같은 반응은 한 번). 서버는 종류 이름(`LOVE` 등)으로 저장한다 | 사용자 결정. 문서에 있던 "구성원당 답변 하나에 반응 하나"는 초기 설계안(2026-09-29)에서 들어왔고 이유가 적혀 있지 않았다. 하나로 막을 이유는 약하고, 같은 반응을 여러 번 누르게 하면 반응 수가 "몇 명"이 아니라 "몇 번"이 되고 1단계 반응 알림도 쌓인다. 종류 이름으로 저장하면 나중에 이모티콘을 늘릴 때(product-ideas의 참여 보상) 종류만 더하면 된다 |
 | 2026-12-01 | 테스트는 S3 기본 동작을 S3Mock으로 확인하고, 업로드 주소의 조건과 만료(A-08, A-09)는 개발용 S3 버킷이 생긴 뒤 확인한다 | ADR 0016. 개발용 버킷과 AWS 계정 구성은 ADR 0017과 함께 정한다 |
 
 ## 남은 일
 
-- A-08, A-09(업로드 주소의 조건과 만료를 실제 S3에서 확인): 개발용 S3 버킷이 있어야 한다. 시점: ADR 0017로 AWS 계정 구성을 정하고 버킷을 만든 뒤
+- 병합 뒤 CI에서 실제 버킷 테스트 돌리기: ADR 0016은 S3 고유 동작을 병합 뒤 CI에서 GitHub OIDC 임시 자격 증명으로 확인하기로 했다. OIDC 역할과 CI 작업을 만든다. 시점: 업로드 PR(1번) 안에서, 로컬에서 버킷 테스트가 통과한 뒤
 - A-12(720p 3분 영상이 100MB 미만인지)와 비트레이트 상한: 실제 기기로 찍어 재야 한다. 시점: 앱 촬영 화면 PR. 그때까지 업로드 크기 상한은 ADR 0003 기준인 100MB로 둔다
 
 ## 이번에 하지 않는 것

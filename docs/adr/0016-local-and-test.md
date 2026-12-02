@@ -122,7 +122,7 @@ Apache 2.0 라이선스이고, Testcontainers 연동(`s3mock-testcontainers`)을
 - 잃는 것: 로컬 개발에 인터넷과 AWS 로그인이 필요하다. S3 고유 동작은 PR마다가 아니라 병합 후에 확인한다. 앱 화면 테스트는 CI에서 돌리지 않는다.
 - 후속 작업:
   - `infra/`에서 LocalStack과 SQS 설정을 지우고, Compose에 `full` 프로필을 추가한다
-  - 개발용 버킷과 GitHub OIDC 역할을 만든다. AWS 계정 구성은 0017과 함께 정한다
+  - 개발용 버킷과 GitHub OIDC 역할을 만든다. AWS 계정 구성은 0017과 함께 정한다. 개발용 버킷과 로컬 로그인 방식은 2026-12-03에 먼저 정했다([plans/answers.md](../plans/answers.md))
   - 앱 화면 테스트를 CI에서 돌릴지는 테스트 배포 뒤 다시 판단한다
 
 ## 검증
