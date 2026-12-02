@@ -31,15 +31,16 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
  * 실제 S3 버킷에서 POST 방식 업로드의 조건과 만료가 막히는지 확인한다 (A-08, A-09, ADR 0016의 "S3 고유 동작").
  *
  * <p>환경 변수 {@code WOORIZIP_S3_TEST_BUCKET}이 있을 때만 돈다. 평소 테스트와 PR CI에서는 건너뛴다. 자격 증명은 AWS
- * SDK의 기본 순서(환경 변수, {@code AWS_PROFILE}의 IAM Identity Center 로그인 등)로 읽는다. 저장소에 키를 두지 않는다.
+ * SDK의 기본 순서(환경 변수, {@code AWS_PROFILE}의 {@code aws login} 세션 등)로 읽는다. 저장소에 키를 두지 않는다.
+ * 개발용 버킷과 로그인 방식은 docs/plans/answers.md "정한 것"에 있다.
  *
  * <pre>
- * aws sso login --profile woorizip-dev
- * AWS_PROFILE=woorizip-dev WOORIZIP_S3_TEST_BUCKET=버킷이름 ./gradlew test --tests '*S3PostPolicyRealBucketTest'
+ * aws login --profile woorizip-dev
+ * AWS_PROFILE=woorizip-dev WOORIZIP_S3_TEST_BUCKET=woorizip-dev-videos ./gradlew test --tests '*S3PostPolicyRealBucketTest'
  * </pre>
  *
  * <p>100MB를 넘는 파일을 실제로 올리지 않도록, 이 테스트에서는 크기 상한을 1KB로 둔다. 막혀야 하는 경우는 응답 코드가
- * 성공이 아니고 버킷에 파일이 생기지 않았는지로 판단한다.
+ * 성공이 아니고, S3가 돌려준 이유가 그 조건이고, 버킷에 파일이 생기지 않았는지로 판단한다.
  */
 @EnabledIfEnvironmentVariable(named = "WOORIZIP_S3_TEST_BUCKET", matches = ".+")
 class S3PostPolicyRealBucketTest {
@@ -95,7 +96,7 @@ class S3PostPolicyRealBucketTest {
 		HttpResponse<String> response = post(presign(key, Duration.ofMinutes(15)), "video/mp4", key,
 				bytes((int) MAX_BYTES + 1));
 
-		assertBlocked(response, key);
+		assertBlocked(response, key, "<Code>EntityTooLarge</Code>");
 	}
 
 	@Test
@@ -103,7 +104,7 @@ class S3PostPolicyRealBucketTest {
 		String key = PREFIX + "wrong-type.mp4";
 		HttpResponse<String> response = post(presign(key, Duration.ofMinutes(15)), "image/png", key, bytes(100));
 
-		assertBlocked(response, key);
+		assertBlocked(response, key, "Policy Condition failed: [\"eq\", \"$Content-Type\", \"video/mp4\"]");
 	}
 
 	@Test
@@ -112,7 +113,7 @@ class S3PostPolicyRealBucketTest {
 		String other = PREFIX + "other.mp4";
 		HttpResponse<String> response = post(presign(key, Duration.ofMinutes(15)), "video/mp4", other, bytes(100));
 
-		assertBlocked(response, other);
+		assertBlocked(response, other, "Policy Condition failed: [\"eq\", \"$key\", \"" + key + "\"]");
 	}
 
 	@Test
@@ -121,7 +122,7 @@ class S3PostPolicyRealBucketTest {
 		PresignedPost post = presign(key, Duration.ofSeconds(1));
 		Thread.sleep(Duration.ofSeconds(3));
 
-		assertBlocked(post(post, "video/mp4", key, bytes(100)), key);
+		assertBlocked(post(post, "video/mp4", key, bytes(100)), key, "Policy expired");
 	}
 
 	private static PresignedPost presign(String key, Duration expiresIn) {
@@ -129,8 +130,10 @@ class S3PostPolicyRealBucketTest {
 				credentials, Instant.now());
 	}
 
-	private void assertBlocked(HttpResponse<String> response, String key) {
+	/** 응답 코드만 보면 서명 오류처럼 다른 이유로 막혀도 통과하므로, S3가 돌려준 이유까지 확인한다. */
+	private void assertBlocked(HttpResponse<String> response, String key, String reason) {
 		assertThat(response.statusCode()).as(response.body()).isGreaterThanOrEqualTo(400);
+		assertThat(response.body()).contains(reason);
 		assertThat(exists(key)).isFalse();
 	}
 

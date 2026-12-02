@@ -41,9 +41,9 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-testcontainers")
 	testImplementation("org.testcontainers:testcontainers-junit-jupiter")
 	testImplementation("org.testcontainers:testcontainers-postgresql")
-	// 개발용 버킷 확인 테스트가 IAM Identity Center(짧게 사는 로그인) 자격 증명을 읽는다.
-	testRuntimeOnly("software.amazon.awssdk:sso")
-	testRuntimeOnly("software.amazon.awssdk:ssooidc")
+	// 개발용 버킷 확인 테스트가 `aws login`(짧게 사는 콘솔 로그인) 자격 증명을 읽는다. 프로필에 login_session이 있으면
+	// SDK가 signin 모듈을 찾는다.
+	testRuntimeOnly("software.amazon.awssdk:signin")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
