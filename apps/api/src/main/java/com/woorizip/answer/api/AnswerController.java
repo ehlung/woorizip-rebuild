@@ -9,14 +9,17 @@ import com.woorizip.common.family.CurrentMember;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 답변 보기와 고치기 (docs/plans/answers.md "PR 2: 답변 보기와 고치기"). 가족 경로라 구성원 확인을 거친다(ADR 0008).
+ * 답변 보기, 고치기, 지우기 (docs/plans/answers.md "PR 2", "PR 2-2"). 가족 경로라 구성원 확인을 거친다(ADR 0008).
  */
 @RestController
 class AnswerController {
@@ -49,6 +52,14 @@ class AnswerController {
 	AnswerDetail edit(@PathVariable long familyId, @PathVariable long answerId,
 			@Parameter(hidden = true) CurrentMember member, @Valid @RequestBody EditRequest request) {
 		return this.answers.edit(member, answerId, request.title(), request.summary());
+	}
+
+	/** 작성자가 답변을 지운다. 영상 파일은 응답 뒤 삭제 작업이 지운다. */
+	@DeleteMapping("/families/{familyId}/answers/{answerId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteAnswer(@PathVariable long familyId, @PathVariable long answerId,
+			@Parameter(hidden = true) CurrentMember member) {
+		this.answers.delete(member, answerId);
 	}
 
 	record EditRequest(@Size(max = 100) String title, @Size(max = 2000) String summary) {

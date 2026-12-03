@@ -14,6 +14,7 @@ import com.woorizip.answer.domain.Answer;
 import com.woorizip.answer.domain.AnswerRepository;
 import com.woorizip.answer.domain.UploadSession;
 import com.woorizip.answer.domain.UploadSessionRepository;
+import com.woorizip.answer.domain.VideoFiles;
 import com.woorizip.common.error.ApiException;
 import com.woorizip.common.error.ErrorCode;
 import com.woorizip.common.family.CurrentMember;
@@ -21,12 +22,11 @@ import com.woorizip.family.domain.Member;
 import com.woorizip.family.domain.MemberRepository;
 import com.woorizip.infra.db.AdvisoryLocks;
 import com.woorizip.infra.storage.S3PostPolicySigner.PresignedPost;
+import com.woorizip.infra.storage.StorageDeleter;
 import com.woorizip.infra.storage.VideoStorage;
 import com.woorizip.question.domain.FamilyQuestion;
 import com.woorizip.question.domain.FamilyQuestionRepository;
 import com.woorizip.question.domain.QuestionSchedule;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -35,7 +35,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ol>
  * <li>세션 발급: 이번 주 질문인지, 다시 찍기 횟수가 남았는지 확인하고 업로드 폼을 준다.</li>
- * <li>완료 확인: S3에 파일이 있는지 보고 {@code videos/}로 복사한 뒤, 한 트랜잭션에서 답변과 분석 작업을 저장한다.</li>
+ * <li>완료 확인: S3에 파일이 있는지 보고 영상 경로로 복사한 뒤, 한 트랜잭션에서 답변과 분석 작업을 저장한다. 다시 찍어
+ * 바뀐 이전 영상은 같은 트랜잭션에서 삭제 작업으로 넘긴다.</li>
  * </ol>
  *
  * <p>S3 요청(서명할 자격 증명 읽기, 파일 확인, 복사)은 트랜잭션 밖에서 해 DB 연결을 오래 잡지 않는다. 같은 구성원의 같은
@@ -46,8 +47,6 @@ public class UploadService {
 
 	/** 답변 하나당 하루 다시 찍기 횟수(ADR 0004의 5번). 하루는 한국 시간 0시부터다. */
 	static final int DAILY_RETAKE_LIMIT = 20;
-
-	private static final Logger log = LoggerFactory.getLogger(UploadService.class);
 
 	private final UploadSessionRepository sessions;
 
@@ -61,6 +60,8 @@ public class UploadService {
 
 	private final VideoStorage storage;
 
+	private final StorageDeleter deleter;
+
 	private final AdvisoryLocks locks;
 
 	private final TransactionTemplate transaction;
@@ -69,13 +70,14 @@ public class UploadService {
 
 	UploadService(UploadSessionRepository sessions, AnswerRepository answers, AnalysisJobRepository jobs,
 			FamilyQuestionRepository familyQuestions, MemberRepository members, VideoStorage storage,
-			AdvisoryLocks locks, TransactionTemplate transaction, Clock clock) {
+			StorageDeleter deleter, AdvisoryLocks locks, TransactionTemplate transaction, Clock clock) {
 		this.sessions = sessions;
 		this.answers = answers;
 		this.jobs = jobs;
 		this.familyQuestions = familyQuestions;
 		this.members = members;
 		this.storage = storage;
+		this.deleter = deleter;
 		this.locks = locks;
 		this.transaction = transaction;
 		this.clock = clock;
@@ -93,7 +95,7 @@ public class UploadService {
 			if (current.getWeekNumber() != weekNumber) {
 				throw new ApiException(ErrorCode.QUESTION_NOT_CURRENT);
 			}
-			this.locks.lockForTransaction(answerLock(member.memberId(), current.getId()));
+			this.locks.lockForTransaction(Answer.lockName(member.memberId(), current.getId()));
 			boolean retake = this.answers.existsByMemberIdAndFamilyQuestionId(member.memberId(), current.getId());
 			if (retake) {
 				checkRetakeLimit(member.memberId(), current.getId(), now);
@@ -134,43 +136,39 @@ public class UploadService {
 		// 같은 세션의 완료 알림이 동시에 와도 같은 파일을 같은 키로 복사할 뿐이라 결과가 같다.
 		this.storage.copy(view.uploadKey(), view.videoKey());
 
-		Completion completion = this.transaction
-			.execute(status -> saveAnswer(member, sessionId, view.familyQuestionId(), now));
-		if (completion.replacedVideoKey() != null) {
-			deleteReplacedVideo(completion.replacedVideoKey());
-		}
-		return completion.result();
+		return this.transaction.execute(status -> saveAnswer(member, sessionId, view.familyQuestionId(), now));
 	}
 
 	/**
 	 * 잠금을 먼저 잡고 세션을 읽는다. 잠금 전에 읽어 두면 이 트랜잭션은 그 값을 다시 쓰므로, 잠금을 기다리는 동안 다른
 	 * 완료 알림이 끝낸 결과를 보지 못하고 답변을 한 번 더 만든다.
 	 */
-	private Completion saveAnswer(CurrentMember member, UUID sessionId, long familyQuestionId, Instant now) {
-		this.locks.lockForTransaction(answerLock(member.memberId(), familyQuestionId));
+	private CompletedUpload saveAnswer(CurrentMember member, UUID sessionId, long familyQuestionId, Instant now) {
+		this.locks.lockForTransaction(Answer.lockName(member.memberId(), familyQuestionId));
 		UploadSession locked = findOwn(member, sessionId);
 		if (locked.isCompleted()) {
-			return new Completion(CompletedUpload.of(locked.getAnswer()), null);
+			return CompletedUpload.of(locked.getAnswer());
 		}
 
 		String videoKey = locked.videoKey();
 		Answer answer = this.answers.findByMemberIdAndFamilyQuestionId(member.memberId(), familyQuestionId)
 			.orElse(null);
-		String replaced = null;
 		if (answer == null) {
 			Member writer = this.members.getReferenceById(member.memberId());
 			answer = this.answers.save(Answer.analyzing(locked.getFamilyQuestion(), writer, videoKey, now));
 		}
 		else {
-			replaced = answer.replaceVideo(videoKey, now);
+			String replaced = answer.replaceVideo(videoKey, now);
 			// 새 작업은 저장하는 즉시 INSERT된다(IDENTITY). 이전 작업의 취소를 먼저 반영해야 "답변 하나에 진행 중인
 			// 작업은 하나" 제약(analysis_jobs_one_active_per_answer)에 걸리지 않는다.
 			this.jobs.flush();
+			// 취소된 작업을 처리하던 워커가 아직 이전 영상을 읽고 있을 수 있어, 작업 임대 시간이 지난 뒤 한 번 더 지운다.
+			this.deleter.schedule(VideoFiles.prefixOf(replaced), now, VideoFiles.DELETE_AGAIN_AFTER);
 		}
 		AnalysisJob job = this.jobs.save(AnalysisJob.pendingFor(answer, now));
 		answer.analyzeWith(job);
 		locked.complete(answer, now);
-		return new Completion(CompletedUpload.of(answer), replaced);
+		return CompletedUpload.of(answer);
 	}
 
 	private UploadSession findOwn(CurrentMember member, UUID sessionId) {
@@ -191,20 +189,6 @@ public class UploadService {
 		}
 	}
 
-	/** 바뀐 이전 영상은 답변이 더 가리키지 않는다. 지우지 못해도 답변에는 영향이 없어 로그만 남긴다. */
-	private void deleteReplacedVideo(String key) {
-		try {
-			this.storage.delete(key);
-		}
-		catch (RuntimeException ex) {
-			log.warn("다시 찍기로 바뀐 이전 영상을 지우지 못했다: {}", key, ex);
-		}
-	}
-
-	private static String answerLock(long memberId, long familyQuestionId) {
-		return "answer:" + memberId + ":" + familyQuestionId;
-	}
-
 	/** 업로드 폼. 앱은 fields를 순서대로 넣고 파일을 마지막에 넣어 url로 보낸다. */
 	public record UploadForm(String url, List<FormField> fields, Instant expiresAt) {
 	}
@@ -223,9 +207,6 @@ public class UploadService {
 					answer.getAnalysisStatus());
 		}
 
-	}
-
-	private record Completion(CompletedUpload result, String replacedVideoKey) {
 	}
 
 	/** 트랜잭션 밖에서 S3를 확인할 때 쓰는 세션 값. */

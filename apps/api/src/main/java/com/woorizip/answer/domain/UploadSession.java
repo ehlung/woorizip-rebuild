@@ -93,9 +93,9 @@ public class UploadSession {
 		return new UploadSession(member, familyQuestion, retake, now);
 	}
 
-	/** 완료된 영상을 둘 키. 수명 주기 규칙이 지우지 않는 경로다. */
+	/** 완료된 영상을 둘 키. 수명 주기 규칙이 지우지 않는 경로이고, 영상 하나마다 폴더가 따로 있다({@link VideoFiles}). */
 	public String videoKey() {
-		return "videos/" + this.family.getId() + "/" + this.id + ".mp4";
+		return VideoFiles.original(this.family.getId(), this.id);
 	}
 
 	public boolean belongsTo(long memberId, long familyId) {

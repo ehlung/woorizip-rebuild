@@ -6,14 +6,20 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.woorizip.answer.domain.AnalysisJobRepository;
 import com.woorizip.answer.domain.AnalysisStatus;
 import com.woorizip.answer.domain.Answer;
 import com.woorizip.answer.domain.AnswerRepository;
+import com.woorizip.answer.domain.AnswerRepository.AnswerOwner;
+import com.woorizip.answer.domain.UploadSessionRepository;
+import com.woorizip.answer.domain.VideoFiles;
 import com.woorizip.common.error.ApiException;
 import com.woorizip.common.error.ApiProblem;
 import com.woorizip.common.error.ErrorCode;
 import com.woorizip.common.family.CurrentMember;
 import com.woorizip.family.domain.Member;
+import com.woorizip.infra.db.AdvisoryLocks;
+import com.woorizip.infra.storage.StorageDeleter;
 import com.woorizip.infra.storage.VideoStorage;
 import com.woorizip.question.domain.FamilyQuestion;
 import com.woorizip.question.domain.FamilyQuestionRepository;
@@ -21,7 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 답변 보기와 고치기 (docs/plans/answers.md "PR 2: 답변 보기와 고치기"). 가족 경로라 구성원 확인을 마친 뒤 불린다.
+ * 답변 보기, 고치기, 지우기 (docs/plans/answers.md "PR 2", "PR 2-2"). 가족 경로라 구성원 확인을 마친 뒤 불린다.
  *
  * <p>제목은 작성자가 고친 것, AI가 만든 것, 질문 문구 순서로 채운다(03-architecture 5장의 기본값). 영상과 썸네일은
  * 서명된 읽기 주소로 준다(ADR 0003).
@@ -38,17 +44,30 @@ public class AnswerService {
 
 	private final AnswerRepository answers;
 
+	private final AnalysisJobRepository jobs;
+
+	private final UploadSessionRepository sessions;
+
 	private final FamilyQuestionRepository familyQuestions;
 
 	private final VideoStorage storage;
 
+	private final StorageDeleter deleter;
+
+	private final AdvisoryLocks locks;
+
 	private final Clock clock;
 
-	AnswerService(AnswerRepository answers, FamilyQuestionRepository familyQuestions, VideoStorage storage,
-			Clock clock) {
+	AnswerService(AnswerRepository answers, AnalysisJobRepository jobs, UploadSessionRepository sessions,
+			FamilyQuestionRepository familyQuestions, VideoStorage storage, StorageDeleter deleter,
+			AdvisoryLocks locks, Clock clock) {
 		this.answers = answers;
+		this.jobs = jobs;
+		this.sessions = sessions;
 		this.familyQuestions = familyQuestions;
 		this.storage = storage;
+		this.deleter = deleter;
+		this.locks = locks;
 		this.clock = clock;
 	}
 
@@ -91,6 +110,32 @@ public class AnswerService {
 			answer.editSummary(newSummary.isEmpty() ? null : newSummary, now);
 		}
 		return AnswerDetail.of(answer, member, this);
+	}
+
+	/**
+	 * 작성자가 답변을 지운다. 작성자가 아니면 403이다(A-36). 답변, 분석 작업, 업로드 세션 행은 이 트랜잭션에서 지우고,
+	 * S3의 영상 폴더는 삭제 작업으로 넘긴다(03-architecture 9장). 업로드 완료와 같은 잠금을 잡아, 다시 찍기 완료와
+	 * 겹쳐도 지운 답변에 영상을 붙이지 않는다.
+	 */
+	@Transactional
+	public void delete(CurrentMember member, long answerId) {
+		AnswerOwner owner = this.answers.findOwner(answerId, member.familyId())
+			.orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+		if (owner.getMemberId() != member.memberId()) {
+			throw new ApiException(ErrorCode.FORBIDDEN);
+		}
+		this.locks.lockForTransaction(Answer.lockName(owner.getMemberId(), owner.getFamilyQuestionId()));
+		// 잠금을 기다리는 동안 다른 요청이 영상을 바꾸거나 답변을 지웠을 수 있어, 잠금을 잡은 뒤에 답변을 처음 읽는다.
+		Answer answer = this.answers.findByIdAndFamilyId(answerId, member.familyId())
+			.orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+		String prefix = VideoFiles.prefixOf(answer.getVideoKey());
+		// 답변과 작업이 서로를 가리키므로, 답변이 작업을 가리키지 않게 먼저 반영한 뒤 작업 행을 지운다.
+		answer.detachCurrentJob();
+		this.answers.flush();
+		this.jobs.deleteByAnswerId(answerId);
+		this.sessions.deleteByAnswerId(answerId);
+		this.answers.delete(answer);
+		this.deleter.schedule(prefix, this.clock.instant(), VideoFiles.DELETE_AGAIN_AFTER);
 	}
 
 	private Answer find(CurrentMember member, long answerId) {
