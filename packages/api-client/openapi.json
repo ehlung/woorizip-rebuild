@@ -410,6 +410,104 @@
         "tags" : [ "family-controller" ]
       }
     },
+    "/families/{familyId}/answers/{answerId}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "answerId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnswerDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "answer-controller" ]
+      },
+      "patch" : {
+        "operationId" : "edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "answerId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EditRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnswerDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "answer-controller" ]
+      }
+    },
     "/families/{familyId}/members" : {
       "get" : {
         "operationId" : "members",
@@ -469,7 +567,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/WeeklyQuestion"
+                    "$ref" : "#/components/schemas/ArchivedQuestion"
                   }
                 }
               }
@@ -525,6 +623,54 @@
           }
         },
         "tags" : [ "question-controller" ]
+      }
+    },
+    "/families/{familyId}/questions/{weekNumber}/answers" : {
+      "get" : {
+        "operationId" : "week",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "weekNumber",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AnswerCard"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "answer-controller" ]
       }
     },
     "/families/{familyId}/upload-sessions" : {
@@ -742,6 +888,90 @@
         },
         "required" : [ "inviteCode", "relation" ]
       },
+      "AnswerCard" : {
+        "type" : "object",
+        "properties" : {
+          "analysisStatus" : {
+            "type" : "string",
+            "enum" : [ "ANALYZING", "READY", "ANALYSIS_FAILED" ]
+          },
+          "answerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "author" : {
+            "$ref" : "#/components/schemas/Author"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AnswerDetail" : {
+        "type" : "object",
+        "properties" : {
+          "analysisStatus" : {
+            "type" : "string",
+            "enum" : [ "ANALYZING", "READY", "ANALYSIS_FAILED" ]
+          },
+          "answerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "author" : {
+            "$ref" : "#/components/schemas/Author"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "questionText" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "summaryEdited" : {
+            "type" : "boolean"
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "titleEdited" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "videoUrl" : {
+            "type" : "string"
+          },
+          "weekNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ApiFieldError" : {
         "type" : "object",
         "properties" : {
@@ -786,6 +1016,44 @@
         },
         "required" : [ "code", "status" ]
       },
+      "ArchivedQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "answerCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "answeredByMe" : {
+            "type" : "boolean"
+          },
+          "assignedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "weekNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Author" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "relation" : {
+            "type" : "string"
+          }
+        }
+      },
       "CompletedUpload" : {
         "type" : "object",
         "properties" : {
@@ -822,6 +1090,21 @@
           }
         },
         "required" : [ "name", "relation" ]
+      },
+      "EditRequest" : {
+        "type" : "object",
+        "properties" : {
+          "summary" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        }
       },
       "EmailCodeRequest" : {
         "type" : "object",
