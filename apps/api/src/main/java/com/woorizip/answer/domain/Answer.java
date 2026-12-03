@@ -58,6 +58,13 @@ public class Answer {
 	@Column(name = "thumbnail_key", length = 200)
 	private String thumbnailKey;
 
+	/** 워커가 형식을 바꿔 올린 재생용 영상. 있으면 원본 대신 재생한다(03-architecture 6장). */
+	@Column(name = "playback_key", length = 200)
+	private String playbackKey;
+
+	@Column(columnDefinition = "TEXT")
+	private String transcript;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "current_job_id")
 	private AnalysisJob currentJob;
@@ -108,6 +115,8 @@ public class Answer {
 		this.title = null;
 		this.summary = null;
 		this.thumbnailKey = null;
+		this.playbackKey = null;
+		this.transcript = null;
 		this.titleEditedAt = null;
 		this.summaryEditedAt = null;
 		this.updatedAt = now;
@@ -159,6 +168,35 @@ public class Answer {
 	}
 
 	/**
+	 * 분석이 끝났다. 성공한 단계의 결과만 넘겨받고, 넘겨받지 않은 것은 비워 둬 앱이 기본값을 보여 준다. 작성자가 직접 고친
+	 * 제목과 요약은 덮어쓰지 않는다(03-architecture 5장).
+	 * @param complete 모든 단계가 성공했는지. 아니면 분석 실패로 공개한다
+	 */
+	public void analyzed(boolean complete, AnalysisResult result, Instant now) {
+		if (result.title() != null && this.titleEditedAt == null) {
+			this.title = result.title();
+		}
+		if (result.summary() != null && this.summaryEditedAt == null) {
+			this.summary = result.summary();
+		}
+		this.transcript = result.transcript();
+		this.thumbnailKey = result.thumbnailKey();
+		this.playbackKey = result.playbackKey();
+		this.analysisStatus = complete ? AnalysisStatus.READY : AnalysisStatus.ANALYSIS_FAILED;
+		this.updatedAt = now;
+	}
+
+	/** 분석 결과 가운데 답변에 붙일 것. 성공하지 않은 단계의 값은 null이다. */
+	public record AnalysisResult(String transcript, String title, String summary, String thumbnailKey,
+			String playbackKey) {
+	}
+
+	/** 재생할 영상의 키. 재생용 영상이 있으면 그것을 쓴다. */
+	public String playableKey() {
+		return (this.playbackKey != null) ? this.playbackKey : this.videoKey;
+	}
+
+	/**
 	 * 분석이 끝내 실패했다. 영상은 그대로 재생하고, 비어 있는 제목, 요약, 썸네일은 앱이 기본값으로 보여 준다(ADR 0004의
 	 * 2번).
 	 */
@@ -201,6 +239,14 @@ public class Answer {
 
 	public String getThumbnailKey() {
 		return this.thumbnailKey;
+	}
+
+	public String getPlaybackKey() {
+		return this.playbackKey;
+	}
+
+	public String getTranscript() {
+		return this.transcript;
 	}
 
 	public AnalysisJob getCurrentJob() {

@@ -2,6 +2,7 @@ package com.woorizip.analysis.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 import com.woorizip.answer.domain.Answer;
 import com.woorizip.family.domain.Family;
@@ -16,12 +17,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * 답변의 영상 하나에 대한 분석 작업 (ADR 0002, 03-architecture 5장). 다시 찍으면 새 작업이 생기고 이전 작업은 취소된다.
  *
- * <p>워커가 가져갈 때마다 시도 번호를 올리고 lease를 준다(docs/plans/answers.md "PR 4-1"). 결과 보고는 "PR 4-2"에서
- * 만든다.
+ * <p>워커가 가져갈 때마다 시도 번호를 올리고 lease를 준다(docs/plans/answers.md "PR 4-1"). 워커는 그 시도 번호로 결과를
+ * 보고하고, 지금 시도 번호와 같을 때만 받는다("PR 4-2", ADR 0004의 3번).
  */
 @Entity
 @Table(name = "analysis_jobs")
@@ -67,6 +70,14 @@ public class AnalysisJob {
 
 	@Column(name = "last_error", length = 1000)
 	private String lastError;
+
+	/** 결과를 만든 모델의 이름과 버전. AI 품질 평가(ADR 0013)에 쓴다. */
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "model_versions")
+	private Map<String, String> modelVersions;
+
+	@Column(name = "prompt_version", length = 50)
+	private String promptVersion;
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -125,13 +136,34 @@ public class AnalysisJob {
 		return failTransiently(now, "lease가 끝나도록 결과가 오지 않았다");
 	}
 
+	/** 보고한 시도 번호의 결과를 받을지. 처리 중이고 지금 시도 번호와 같아야 한다(ADR 0004의 3번). */
+	public boolean accepts(int reportedAttempt) {
+		return this.status == AnalysisJobStatus.RUNNING && this.attempt == reportedAttempt;
+	}
+
+	/** 모든 단계가 성공했다. */
+	public void succeed(Instant now) {
+		this.status = AnalysisJobStatus.SUCCEEDED;
+		this.leaseUntil = null;
+		this.updatedAt = now;
+	}
+
+	/** 영구 실패다. 다시 시도하지 않는다(ADR 0004의 1번). */
+	public void failPermanently(Instant now, String error) {
+		this.lastErrorKind = AnalysisErrorKind.PERMANENT;
+		this.lastError = truncate(error);
+		this.status = AnalysisJobStatus.FAILED;
+		this.leaseUntil = null;
+		this.updatedAt = now;
+	}
+
 	/**
 	 * 일시적으로 실패했다. 재시도가 남았으면 {@link #retryDelay(int)} 뒤에 다시 넘기고, 다 썼으면 실패로 끝낸다.
 	 * @return 실패로 끝났는지
 	 */
-	private boolean failTransiently(Instant now, String error) {
+	public boolean failTransiently(Instant now, String error) {
 		this.lastErrorKind = AnalysisErrorKind.TRANSIENT;
-		this.lastError = (error.length() > 1000) ? error.substring(0, 1000) : error;
+		this.lastError = truncate(error);
 		this.leaseUntil = null;
 		this.updatedAt = now;
 		if (this.attempt >= MAX_ATTEMPTS) {
@@ -141,6 +173,16 @@ public class AnalysisJob {
 		this.status = AnalysisJobStatus.PENDING;
 		this.runAfter = now.plus(retryDelay(this.attempt));
 		return false;
+	}
+
+	/** 이 시도의 결과를 만든 모델과 프롬프트 버전을 남긴다. */
+	public void recordVersions(Map<String, String> modelVersions, String promptVersion) {
+		this.modelVersions = modelVersions;
+		this.promptVersion = promptVersion;
+	}
+
+	private static String truncate(String error) {
+		return (error.length() > 1000) ? error.substring(0, 1000) : error;
 	}
 
 	/** {@code attempt}번째 시도가 실패한 뒤 기다리는 시간. 1분, 5분, 15분이다(ADR 0004의 1번). */

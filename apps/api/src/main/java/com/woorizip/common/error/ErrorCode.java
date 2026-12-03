@@ -37,6 +37,7 @@ public enum ErrorCode {
 	UPLOAD_NOT_COMPLETED(HttpStatus.CONFLICT, "영상이 아직 다 올라가지 않았습니다. 다시 올려 주세요."),
 	UPLOAD_INVALID(HttpStatus.BAD_REQUEST, "올린 영상의 형식이나 크기가 맞지 않습니다. 다시 찍어 주세요."),
 	UPLOAD_SESSION_EXPIRED(HttpStatus.GONE, "올릴 수 있는 시간이 지났습니다. 처음부터 다시 올려 주세요."),
+	ANALYSIS_RESULT_REJECTED(HttpStatus.CONFLICT, "지난 시도이거나 이미 끝난 작업의 결과입니다. 이 결과는 버려 주세요."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
 
 	private final HttpStatus status;

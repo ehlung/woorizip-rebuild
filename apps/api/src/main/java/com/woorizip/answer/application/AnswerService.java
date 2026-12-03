@@ -225,7 +225,7 @@ public class AnswerService {
 			FamilyQuestion question = answer.getFamilyQuestion();
 			return new AnswerDetail(answer.getId(), question.getWeekNumber(), question.getQuestion().getText(),
 					Author.of(answer.getMember()), titleOf(answer), answer.getTitleEditedAt() != null,
-					answer.getSummary(), answer.getSummaryEditedAt() != null, service.readUrl(answer.getVideoKey()),
+					answer.getSummary(), answer.getSummaryEditedAt() != null, service.readUrl(answer.playableKey()),
 					service.readUrl(answer.getThumbnailKey()), answer.getAnalysisStatus(), answer.getCreatedAt(),
 					answer.getUpdatedAt(), answer.isWrittenBy(member.memberId()), reactions);
 		}
