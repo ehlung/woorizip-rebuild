@@ -2,6 +2,7 @@ package com.woorizip.infra.storage;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import com.woorizip.infra.storage.S3PostPolicySigner.Credentials;
@@ -12,7 +13,11 @@ import software.amazon.awssdk.auth.credentials.AwsCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
+import software.amazon.awssdk.services.s3.model.S3Error;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -84,9 +89,32 @@ public class VideoStorage {
 			.destinationKey(toKey));
 	}
 
-	/** 지운다. 없는 키여도 오류가 나지 않는다. */
-	public void delete(String key) {
-		this.s3.deleteObject(request -> request.bucket(this.properties.bucket()).key(key));
+	/**
+	 * {@code prefix}로 시작하는 파일을 모두 지운다. 지울 파일이 없어도 성공이다. 하나라도 지우지 못하면 예외를 던진다.
+	 * @return 지운 파일 수
+	 */
+	public int deletePrefix(String prefix) {
+		String bucket = this.properties.bucket();
+		int deleted = 0;
+		for (ListObjectsV2Response page : this.s3
+			.listObjectsV2Paginator(request -> request.bucket(bucket).prefix(prefix))) {
+			List<ObjectIdentifier> keys = page.contents()
+				.stream()
+				.map(object -> ObjectIdentifier.builder().key(object.key()).build())
+				.toList();
+			if (keys.isEmpty()) {
+				continue;
+			}
+			DeleteObjectsResponse response = this.s3
+				.deleteObjects(request -> request.bucket(bucket).delete(delete -> delete.objects(keys).quiet(true)));
+			if (!response.errors().isEmpty()) {
+				S3Error error = response.errors().get(0);
+				throw new IllegalStateException(
+						"S3 파일을 지우지 못했다: " + error.key() + " " + error.code() + " " + error.message());
+			}
+			deleted += keys.size();
+		}
+		return deleted;
 	}
 
 	/** 운영의 IAM 역할 자격 증명은 바뀌므로 서명할 때마다 읽는다. */

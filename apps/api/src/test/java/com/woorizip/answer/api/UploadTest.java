@@ -18,7 +18,6 @@ import com.woorizip.S3MockConfiguration;
 import com.woorizip.TestClockConfiguration;
 import com.woorizip.TestcontainersConfiguration;
 import com.woorizip.family.api.FamilyTestSupport;
-import com.woorizip.infra.storage.StorageProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,9 +29,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -68,12 +64,6 @@ class UploadTest {
 	@Autowired
 	JdbcTemplate jdbc;
 
-	@Autowired
-	S3Client s3;
-
-	@Autowired
-	StorageProperties storage;
-
 	@Test
 	void A02_세션을_받아_올리고_완료하면_답변이_분석_중으로_저장되고_작업이_대기한다() throws Exception {
 		String mom = this.api.newUser("엄마");
@@ -92,7 +82,7 @@ class UploadTest {
 			.andExpect(jsonPath("$.analysisStatus").value("ANALYZING"));
 
 		Map<String, Object> answer = onlyAnswer(familyId);
-		String videoKey = "videos/" + familyId + "/" + session.id() + ".mp4";
+		String videoKey = "families/" + familyId + "/videos/" + session.id() + "/original.mp4";
 		assertThat(answer).containsEntry("analysis_status", "ANALYZING").containsEntry("video_key", videoKey);
 		List<Map<String, Object>> jobs = jobs(familyId);
 		assertThat(jobs).hasSize(1);
@@ -100,7 +90,7 @@ class UploadTest {
 			.containsEntry("attempt", 0)
 			.containsEntry("video_key", videoKey)
 			.containsEntry("id", answer.get("current_job_id"));
-		assertThat(contentTypeOf(videoKey)).isEqualTo("video/mp4");
+		assertThat(this.uploads.contentTypeOf(videoKey)).isEqualTo("video/mp4");
 	}
 
 	@Test
@@ -231,7 +221,7 @@ class UploadTest {
 	}
 
 	@Test
-	void A20_다시_찍으면_영상이_바뀌고_이전_작업은_취소되며_이전_영상은_지워진다() throws Exception {
+	void A20_다시_찍으면_영상이_바뀌고_이전_작업은_취소되며_이전_영상은_삭제_작업이_지운다() throws Exception {
 		String mom = this.api.newUser("엄마");
 		long familyId = this.api.createFamily(mom, "우리집", "엄마");
 		AnswerTestSupport.Session first = this.uploads.issue(mom, familyId, 1);
@@ -247,15 +237,24 @@ class UploadTest {
 			.andExpect(jsonPath("$.answerId").value(answerId))
 			.andExpect(jsonPath("$.analysisStatus").value("ANALYZING"));
 
-		String oldVideo = "videos/" + familyId + "/" + first.id() + ".mp4";
-		String newVideo = "videos/" + familyId + "/" + retake.id() + ".mp4";
+		String oldVideo = AnswerTestSupport.videoKey(familyId, first.id());
+		String newVideo = AnswerTestSupport.videoKey(familyId, retake.id());
 		Map<String, Object> answer = onlyAnswer(familyId);
 		assertThat(answer).containsEntry("video_key", newVideo);
 		List<Map<String, Object>> jobs = jobs(familyId);
 		assertThat(jobs).extracting(job -> job.get("status")).containsExactly("CANCELLED", "PENDING");
 		assertThat(jobs.get(1)).containsEntry("video_key", newVideo).containsEntry("id", answer.get("current_job_id"));
-		assertThat(contentTypeOf(newVideo)).isEqualTo("video/mp4");
-		assertThat(contentTypeOf(oldVideo)).isNull();
+		assertThat(this.uploads.contentTypeOf(newVideo)).isEqualTo("video/mp4");
+
+		// 이전 영상은 완료 트랜잭션에서 삭제 작업으로 넘기고, 스케줄러가 지운다. 취소된 워커를 위해 lease 뒤 한 번 더 지운다.
+		String oldFolder = AnswerTestSupport.folderOf(familyId, first.id());
+		assertThat(this.uploads.contentTypeOf(oldVideo)).isEqualTo("video/mp4");
+		assertThat(this.uploads.deletionsOf(oldFolder)).containsExactly(this.clock.instant(),
+				this.clock.instant().plus(Duration.ofMinutes(16)));
+		this.uploads.runDeletions();
+		assertThat(this.uploads.contentTypeOf(oldVideo)).isNull();
+		assertThat(this.uploads.contentTypeOf(newVideo)).isEqualTo("video/mp4");
+		assertThat(this.uploads.deletionsOf(oldFolder)).hasSize(1);
 	}
 
 	@Test
@@ -283,21 +282,6 @@ class UploadTest {
 		assertThat(this.uploads.issue(mom, familyId, 1).retake()).isTrue();
 	}
 
-	/** 버킷에 있는 파일의 형식. 없으면 null이다. */
-	private String contentTypeOf(String key) {
-		try {
-			return this.s3.headObject(request -> request.bucket(this.storage.bucket()).key(key)).contentType();
-		}
-		catch (NoSuchKeyException ex) {
-			return null;
-		}
-		catch (S3Exception ex) {
-			if (ex.statusCode() == 404) {
-				return null;
-			}
-			throw ex;
-		}
-	}
 
 	private List<Map<String, Object>> answers(long familyId) {
 		return this.jdbc.queryForList(

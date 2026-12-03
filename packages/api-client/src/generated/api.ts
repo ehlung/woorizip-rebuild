@@ -832,6 +832,48 @@ export const get = async (familyId: number, options?: Parameters<typeof apiFetch
 
 
 
+export type deleteAnswerResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteAnswerResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 204>
+}
+
+export type deleteAnswerResponseSuccess = (deleteAnswerResponse204) & {
+  headers: Headers;
+};
+export type deleteAnswerResponseError = (deleteAnswerResponseDefault) & {
+  headers: Headers;
+};
+
+export type deleteAnswerResponse = (deleteAnswerResponseSuccess | deleteAnswerResponseError)
+
+export const getDeleteAnswerUrl = (familyId: number,
+    answerId: number,) => {
+
+
+
+
+  return `/families/${familyId}/answers/${answerId}`
+}
+
+export const deleteAnswer = async (familyId: number,
+    answerId: number, options?: Parameters<typeof apiFetch>[1]): Promise<deleteAnswerResponse> => {
+
+  return apiFetch<deleteAnswerResponse>(getDeleteAnswerUrl(familyId,answerId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
 export type detailResponse200 = {
   data: AnswerDetail
   status: 200

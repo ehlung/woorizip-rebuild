@@ -1,5 +1,6 @@
 package com.woorizip.answer.domain;
 
+import java.time.Duration;
 import java.time.Instant;
 
 import com.woorizip.family.domain.Family;
@@ -23,6 +24,9 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "analysis_jobs")
 public class AnalysisJob {
+
+	/** 워커가 작업을 가져간 뒤 결과를 보고해야 하는 시간. 15분에서 시작하고 실측 후 조정한다(03-architecture 5장). */
+	public static final Duration LEASE = Duration.ofMinutes(15);
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

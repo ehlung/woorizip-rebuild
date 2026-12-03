@@ -61,7 +61,7 @@ class AnswerViewTest {
 	void 주차_답변_목록은_올린_순서이고_제목이_없으면_질문_문구다() throws Exception {
 		String mom = this.api.newUser("엄마");
 		long familyId = this.api.createFamily(mom, "우리집", "엄마");
-		String dad = join(mom, familyId, "아빠");
+		String dad = this.api.join(mom, familyId, "아빠");
 		long momAnswer = this.uploads.answer(mom, familyId, 1);
 		long dadAnswer = this.uploads.answer(dad, familyId, 1);
 		this.jdbc.update("UPDATE answers SET title = ? WHERE id = ?", "AI가 만든 제목", dadAnswer);
@@ -148,7 +148,7 @@ class AnswerViewTest {
 	void A36_작성자가_아닌_구성원은_다른_사람의_답변을_고칠_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
 		long familyId = this.api.createFamily(mom, "우리집", "엄마");
-		String dad = join(mom, familyId, "아빠");
+		String dad = this.api.join(mom, familyId, "아빠");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
 		edit(dad, familyId, answerId, "{\"title\":\"아빠가 바꾼 제목\"}").andExpect(status().isForbidden())
@@ -182,8 +182,8 @@ class AnswerViewTest {
 		String grandma = this.api.newUser("할머니");
 		long large = this.api.createFamily(grandma, "큰집", "할머니");
 		this.uploads.answer(grandma, large, 1);
-		this.uploads.answer(join(grandma, large, "아빠"), large, 1);
-		this.uploads.answer(join(grandma, large, "딸"), large, 1);
+		this.uploads.answer(this.api.join(grandma, large, "아빠"), large, 1);
+		this.uploads.answer(this.api.join(grandma, large, "딸"), large, 1);
 
 		long oneAnswer = countStatements(() -> this.api.get(mom, "/families/" + small + "/questions/1/answers")
 			.andExpect(jsonPath("$.length()").value(1)));
@@ -197,7 +197,7 @@ class AnswerViewTest {
 	void 보관함_질문_목록에_답변_수와_내_답변_여부가_있다() throws Exception {
 		String mom = this.api.newUser("엄마");
 		long familyId = this.api.createFamily(mom, "우리집", "엄마");
-		String dad = join(mom, familyId, "아빠");
+		String dad = this.api.join(mom, familyId, "아빠");
 		this.api.get(dad, "/families/" + familyId + "/questions")
 			.andExpect(jsonPath("$[0].answerCount").value(0))
 			.andExpect(jsonPath("$[0].answeredByMe").value(false));
@@ -222,15 +222,6 @@ class AnswerViewTest {
 			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(json));
-	}
-
-	/** 초대 코드로 가족에 들어온 새 사용자의 access token. */
-	private String join(String ownerToken, long familyId, String relation) throws Exception {
-		String token = this.api.newUser(relation);
-		this.api.post(token, "/family-invites/accept", "{\"inviteCode\":\"" + this.api.inviteCodeOf(ownerToken, familyId)
-				+ "\",\"relation\":\"" + relation + "\"}")
-			.andExpect(status().isCreated());
-		return token;
 	}
 
 	/** 요청 하나가 DB에 보낸 SQL 문 수. Hibernate 통계를 잠깐 켜서 센다. */

@@ -27,6 +27,19 @@ public interface AnswerRepository extends JpaRepository<Answer, Long> {
 	@EntityGraph(attributePaths = { "member", "familyQuestion", "familyQuestion.question" })
 	Optional<Answer> findByIdAndFamilyId(long id, long familyId);
 
+	/** 가족 안의 답변 하나의 작성자와 질문. 엔티티를 읽지 않으므로, 잠금을 잡은 뒤에 답변을 처음 읽을 수 있다. */
+	@Query("SELECT a.member.id AS memberId, a.familyQuestion.id AS familyQuestionId FROM Answer a "
+			+ "WHERE a.id = :id AND a.family.id = :familyId")
+	Optional<AnswerOwner> findOwner(@Param("id") long id, @Param("familyId") long familyId);
+
+	interface AnswerOwner {
+
+		long getMemberId();
+
+		long getFamilyQuestionId();
+
+	}
+
 	/** 가족의 질문별 답변 수와 그중 이 구성원의 답변 수(보관함 R-01). */
 	@Query("""
 			SELECT a.familyQuestion.id AS familyQuestionId, COUNT(a) AS answerCount,

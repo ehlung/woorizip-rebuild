@@ -95,7 +95,7 @@ public class Answer {
 	/**
 	 * 다시 찍은 영상으로 바꾼다. 이전 영상의 작업을 취소하고, 제목, 요약, 썸네일을 비운 뒤 분석 중으로 돌아간다. 작성자가
 	 * 직접 고친 제목과 요약도 비운다(docs/plans/answers.md 2026-12-03, 사용자 결정).
-	 * @return 바뀌기 전 영상의 키. 커밋 뒤 저장소에서 지운다
+	 * @return 바뀌기 전 영상의 키. 같은 트랜잭션에서 삭제 작업으로 넘긴다
 	 */
 	public String replaceVideo(String newVideoKey, Instant now) {
 		String previous = this.videoKey;
@@ -129,6 +129,19 @@ public class Answer {
 
 	public boolean isWrittenBy(long memberId) {
 		return this.member.getId() == memberId;
+	}
+
+	/** 지우기 전에 지금 작업을 떼어 낸다. 답변과 작업이 서로를 가리키므로 작업 행을 먼저 지울 수 있게 한다. */
+	public void detachCurrentJob() {
+		this.currentJob = null;
+	}
+
+	/**
+	 * 같은 구성원의 같은 질문에 대한 업로드 세션 발급, 완료, 답변 삭제를 하나씩 처리하는 advisory lock 이름. 한 사람은 한
+	 * 질문에 답변 하나다.
+	 */
+	public static String lockName(long memberId, long familyQuestionId) {
+		return "answer:" + memberId + ":" + familyQuestionId;
 	}
 
 	/** 지금 영상을 분석할 작업을 붙인다. 작업은 저장된 뒤에 붙인다(답변과 작업이 서로를 가리킨다). */

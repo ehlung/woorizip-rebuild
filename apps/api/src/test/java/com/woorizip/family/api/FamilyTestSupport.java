@@ -61,6 +61,15 @@ public class FamilyTestSupport {
 		return ((Number) JsonPath.read(body, "$.familyId")).longValue();
 	}
 
+	/** 초대 코드로 가족에 들어온 새 사용자의 access token. */
+	public String join(String ownerToken, long familyId, String relation) throws Exception {
+		String token = newUser(relation);
+		post(token, "/family-invites/accept", "{\"inviteCode\":\"" + inviteCodeOf(ownerToken, familyId)
+				+ "\",\"relation\":\"" + relation + "\"}")
+			.andExpect(status().isCreated());
+		return token;
+	}
+
 	public String inviteCodeOf(String token, long familyId) throws Exception {
 		String body = get(token, "/families/" + familyId).andReturn().getResponse().getContentAsString();
 		return JsonPath.read(body, "$.inviteCode");
@@ -73,6 +82,11 @@ public class FamilyTestSupport {
 
 	public ResultActions get(String token, String path) throws Exception {
 		return this.mvc.perform(MockMvcRequestBuilders.get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+	}
+
+	public ResultActions delete(String token, String path) throws Exception {
+		return this.mvc
+			.perform(MockMvcRequestBuilders.delete(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
 	}
 
 	public ResultActions post(String token, String path, String json) throws Exception {
