@@ -27,7 +27,7 @@
 | `GET /families/{familyId}/questions` | 지금까지 배정된 질문, 최근 주차부터 | 200 `[{weekNumber, text, assignedAt}]` |
 
 - 두 API 모두 가족 경로라 구성원 확인을 거친다([plans/family.md](family.md)).
-- 보관함 목록의 "질문별 답변 수, 내 답변 여부"(R-01)는 답변 기능을 만들 때 더한다.
+- 보관함 목록의 "질문별 답변 수, 내 답변 여부"(R-01)는 답변 기능을 만들 때 더한다. 답변 보기 PR에서 더했다([plans/answers.md](answers.md) PR 2, 2026-12-03).
 - 0단계에는 이번 주 질문에만 답한다. 지난 질문에 답하기는 1단계다(user-flows E).
 
 ## 표
