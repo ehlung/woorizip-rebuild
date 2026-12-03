@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import com.woorizip.answer.domain.AnalysisJobRepository;
+import com.woorizip.analysis.domain.AnalysisJobRepository;
 import com.woorizip.answer.domain.AnalysisStatus;
 import com.woorizip.answer.domain.Answer;
 import com.woorizip.answer.domain.AnswerRepository;

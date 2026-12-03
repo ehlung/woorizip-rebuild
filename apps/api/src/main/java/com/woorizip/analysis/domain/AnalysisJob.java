@@ -1,8 +1,9 @@
-package com.woorizip.answer.domain;
+package com.woorizip.analysis.domain;
 
 import java.time.Duration;
 import java.time.Instant;
 
+import com.woorizip.answer.domain.Answer;
 import com.woorizip.family.domain.Family;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +20,8 @@ import jakarta.persistence.Table;
 /**
  * 답변의 영상 하나에 대한 분석 작업 (ADR 0002, 03-architecture 5장). 다시 찍으면 새 작업이 생기고 이전 작업은 취소된다.
  *
- * <p>워커가 작업을 가져가고 결과를 보고하는 부분(시도 번호, lease, 재시도)은 docs/plans/answers.md PR 4에서 만든다.
+ * <p>워커가 가져갈 때마다 시도 번호를 올리고 lease를 준다(docs/plans/answers.md "PR 4-1"). 결과 보고는 "PR 4-2"에서
+ * 만든다.
  */
 @Entity
 @Table(name = "analysis_jobs")
@@ -27,6 +29,9 @@ public class AnalysisJob {
 
 	/** 워커가 작업을 가져간 뒤 결과를 보고해야 하는 시간. 15분에서 시작하고 실측 후 조정한다(03-architecture 5장). */
 	public static final Duration LEASE = Duration.ofMinutes(15);
+
+	/** 첫 시도와 재시도 3회(ADR 0004의 1번). */
+	public static final int MAX_ATTEMPTS = 4;
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -56,6 +61,13 @@ public class AnalysisJob {
 	@Column(name = "run_after", nullable = false)
 	private Instant runAfter;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "last_error_kind", length = 20)
+	private AnalysisErrorKind lastErrorKind;
+
+	@Column(name = "last_error", length = 1000)
+	private String lastError;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -82,12 +94,63 @@ public class AnalysisJob {
 	}
 
 	/** 기다리거나 처리 중이면 취소한다. 처리 중인 워커의 결과는 시도 번호 확인으로 버려진다(ADR 0004의 3번). */
-	void cancelIfActive(Instant now) {
+	public void cancelIfActive(Instant now) {
 		if (this.status.isActive()) {
 			this.status = AnalysisJobStatus.CANCELLED;
 			this.leaseUntil = null;
 			this.updatedAt = now;
 		}
+	}
+
+	/** 워커에 넘긴다. 시도 번호를 올리고, 지금부터 {@link #LEASE} 안에 결과가 와야 한다. */
+	public void start(Instant now) {
+		if (this.status != AnalysisJobStatus.PENDING) {
+			throw new IllegalStateException("기다리는 작업만 넘길 수 있다: " + this.status);
+		}
+		this.status = AnalysisJobStatus.RUNNING;
+		this.attempt++;
+		this.leaseUntil = now.plus(LEASE);
+		this.updatedAt = now;
+	}
+
+	public boolean isLeaseExpiredAt(Instant now) {
+		return this.status == AnalysisJobStatus.RUNNING && !this.leaseUntil.isAfter(now);
+	}
+
+	/**
+	 * lease가 지나도록 결과가 오지 않았다. 일시적 실패와 같게 처리하고 시도 한 번으로 센다(ADR 0004의 1번).
+	 * @return 재시도를 모두 써서 실패로 끝났는지
+	 */
+	public boolean leaseExpired(Instant now) {
+		return failTransiently(now, "lease가 끝나도록 결과가 오지 않았다");
+	}
+
+	/**
+	 * 일시적으로 실패했다. 재시도가 남았으면 {@link #retryDelay(int)} 뒤에 다시 넘기고, 다 썼으면 실패로 끝낸다.
+	 * @return 실패로 끝났는지
+	 */
+	private boolean failTransiently(Instant now, String error) {
+		this.lastErrorKind = AnalysisErrorKind.TRANSIENT;
+		this.lastError = (error.length() > 1000) ? error.substring(0, 1000) : error;
+		this.leaseUntil = null;
+		this.updatedAt = now;
+		if (this.attempt >= MAX_ATTEMPTS) {
+			this.status = AnalysisJobStatus.FAILED;
+			return true;
+		}
+		this.status = AnalysisJobStatus.PENDING;
+		this.runAfter = now.plus(retryDelay(this.attempt));
+		return false;
+	}
+
+	/** {@code attempt}번째 시도가 실패한 뒤 기다리는 시간. 1분, 5분, 15분이다(ADR 0004의 1번). */
+	static Duration retryDelay(int attempt) {
+		return switch (attempt) {
+			case 1 -> Duration.ofMinutes(1);
+			case 2 -> Duration.ofMinutes(5);
+			case 3 -> Duration.ofMinutes(15);
+			default -> throw new IllegalArgumentException("재시도는 세 번까지다: " + attempt);
+		};
 	}
 
 	public Long getId() {
@@ -112,6 +175,14 @@ public class AnalysisJob {
 
 	public Instant getRunAfter() {
 		return this.runAfter;
+	}
+
+	public Instant getLeaseUntil() {
+		return this.leaseUntil;
+	}
+
+	public AnalysisErrorKind getLastErrorKind() {
+		return this.lastErrorKind;
 	}
 
 }

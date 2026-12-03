@@ -1,4 +1,4 @@
-package com.woorizip.answer.domain;
+package com.woorizip.analysis.domain;
 
 /** 분석 작업의 상태 (03-architecture 5장 "작업 상태"). */
 public enum AnalysisJobStatus {
