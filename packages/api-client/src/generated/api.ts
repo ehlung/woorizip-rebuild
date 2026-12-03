@@ -39,6 +39,7 @@ export interface AnswerCard {
   author?: Author;
   createdAt?: string;
   mine?: boolean;
+  reactionCount?: number;
   summary?: string;
   thumbnailUrl?: string;
   title?: string;
@@ -53,6 +54,29 @@ export const AnswerDetailAnalysisStatus = {
   ANALYSIS_FAILED: 'ANALYSIS_FAILED',
 } as const;
 
+export interface Reactor {
+  memberId?: number;
+  name?: string;
+  relation?: string;
+}
+
+export type ReactionGroupType = typeof ReactionGroupType[keyof typeof ReactionGroupType];
+
+
+export const ReactionGroupType = {
+  LOVE: 'LOVE',
+  LAUGH: 'LAUGH',
+  TOUCHED: 'TOUCHED',
+  CLAP: 'CLAP',
+} as const;
+
+export interface ReactionGroup {
+  count?: number;
+  members?: Reactor[];
+  mine?: boolean;
+  type?: ReactionGroupType;
+}
+
 export interface AnswerDetail {
   analysisStatus?: AnswerDetailAnalysisStatus;
   answerId?: number;
@@ -60,6 +84,7 @@ export interface AnswerDetail {
   createdAt?: string;
   mine?: boolean;
   questionText?: string;
+  reactions?: ReactionGroup[];
   summary?: string;
   summaryEdited?: boolean;
   thumbnailUrl?: string;
@@ -954,6 +979,94 @@ export const edit = async (familyId: number,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(editRequest)
+  }
+);}
+
+
+
+export type removeReactionResponse200 = {
+  data: ReactionGroup[]
+  status: 200
+}
+
+export type removeReactionResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type removeReactionResponseSuccess = (removeReactionResponse200) & {
+  headers: Headers;
+};
+export type removeReactionResponseError = (removeReactionResponseDefault) & {
+  headers: Headers;
+};
+
+export type removeReactionResponse = (removeReactionResponseSuccess | removeReactionResponseError)
+
+export const getRemoveReactionUrl = (familyId: number,
+    answerId: number,
+    type: 'LOVE' | 'LAUGH' | 'TOUCHED' | 'CLAP',) => {
+
+
+
+
+  return `/families/${familyId}/answers/${answerId}/reactions/${type}`
+}
+
+export const removeReaction = async (familyId: number,
+    answerId: number,
+    type: 'LOVE' | 'LAUGH' | 'TOUCHED' | 'CLAP', options?: Parameters<typeof apiFetch>[1]): Promise<removeReactionResponse> => {
+
+  return apiFetch<removeReactionResponse>(getRemoveReactionUrl(familyId,answerId,type),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type addReactionResponse200 = {
+  data: ReactionGroup[]
+  status: 200
+}
+
+export type addReactionResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type addReactionResponseSuccess = (addReactionResponse200) & {
+  headers: Headers;
+};
+export type addReactionResponseError = (addReactionResponseDefault) & {
+  headers: Headers;
+};
+
+export type addReactionResponse = (addReactionResponseSuccess | addReactionResponseError)
+
+export const getAddReactionUrl = (familyId: number,
+    answerId: number,
+    type: 'LOVE' | 'LAUGH' | 'TOUCHED' | 'CLAP',) => {
+
+
+
+
+  return `/families/${familyId}/answers/${answerId}/reactions/${type}`
+}
+
+export const addReaction = async (familyId: number,
+    answerId: number,
+    type: 'LOVE' | 'LAUGH' | 'TOUCHED' | 'CLAP', options?: Parameters<typeof apiFetch>[1]): Promise<addReactionResponse> => {
+
+  return apiFetch<addReactionResponse>(getAddReactionUrl(familyId,answerId,type),
+  {
+    ...options,
+    method: 'PUT'
+
+
   }
 );}
 

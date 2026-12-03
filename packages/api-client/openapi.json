@@ -544,6 +544,116 @@
         "tags" : [ "answer-controller" ]
       }
     },
+    "/families/{familyId}/answers/{answerId}/reactions/{type}" : {
+      "delete" : {
+        "operationId" : "removeReaction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "answerId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "LOVE", "LAUGH", "TOUCHED", "CLAP" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReactionGroup"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "reaction-controller" ]
+      },
+      "put" : {
+        "operationId" : "addReaction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "answerId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "LOVE", "LAUGH", "TOUCHED", "CLAP" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReactionGroup"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "reaction-controller" ]
+      }
+    },
     "/families/{familyId}/members" : {
       "get" : {
         "operationId" : "members",
@@ -945,6 +1055,10 @@
           "mine" : {
             "type" : "boolean"
           },
+          "reactionCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "summary" : {
             "type" : "string"
           },
@@ -979,6 +1093,12 @@
           },
           "questionText" : {
             "type" : "string"
+          },
+          "reactions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReactionGroup"
+            }
           },
           "summary" : {
             "type" : "string"
@@ -1297,6 +1417,43 @@
             "format" : "int64"
           },
           "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReactionGroup" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Reactor"
+            }
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "LOVE", "LAUGH", "TOUCHED", "CLAP" ]
+          }
+        }
+      },
+      "Reactor" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "relation" : {
             "type" : "string"
           }
         }
