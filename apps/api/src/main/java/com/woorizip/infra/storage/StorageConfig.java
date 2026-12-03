@@ -8,6 +8,8 @@ import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
+import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(StorageProperties.class)
@@ -30,6 +32,19 @@ class StorageConfig {
 		if (properties.endpoint() != null) {
 			// 테스트용 S3 호환 서버는 경로 방식 주소를 쓴다.
 			builder.endpointOverride(properties.endpoint()).forcePathStyle(true);
+		}
+		return builder.build();
+	}
+
+	/** 영상과 썸네일을 읽을 서명된 주소를 만든다. 서명만 하므로 네트워크를 쓰지 않는다. */
+	@Bean(destroyMethod = "close")
+	S3Presigner s3Presigner(StorageProperties properties, AwsCredentialsProvider credentials) {
+		S3Presigner.Builder builder = S3Presigner.builder()
+			.region(Region.of(properties.region()))
+			.credentialsProvider(credentials);
+		if (properties.endpoint() != null) {
+			builder.endpointOverride(properties.endpoint())
+				.serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build());
 		}
 		return builder.build();
 	}

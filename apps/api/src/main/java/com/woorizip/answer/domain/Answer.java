@@ -61,6 +61,13 @@ public class Answer {
 	@JoinColumn(name = "current_job_id")
 	private AnalysisJob currentJob;
 
+	/** 작성자가 제목을 직접 고친 시각. 있으면 분석 결과로 덮어쓰지 않는다(03-architecture 5장). */
+	@Column(name = "title_edited_at")
+	private Instant titleEditedAt;
+
+	@Column(name = "summary_edited_at")
+	private Instant summaryEditedAt;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -86,8 +93,8 @@ public class Answer {
 	}
 
 	/**
-	 * 다시 찍은 영상으로 바꾼다. 이전 영상의 작업을 취소하고, 이전 영상에서 AI가 만든 제목, 요약, 썸네일을 비운 뒤 분석
-	 * 중으로 돌아간다(docs/plans/answers.md 2026-12-03).
+	 * 다시 찍은 영상으로 바꾼다. 이전 영상의 작업을 취소하고, 제목, 요약, 썸네일을 비운 뒤 분석 중으로 돌아간다. 작성자가
+	 * 직접 고친 제목과 요약도 비운다(docs/plans/answers.md 2026-12-03, 사용자 결정).
 	 * @return 바뀌기 전 영상의 키. 커밋 뒤 저장소에서 지운다
 	 */
 	public String replaceVideo(String newVideoKey, Instant now) {
@@ -100,8 +107,28 @@ public class Answer {
 		this.title = null;
 		this.summary = null;
 		this.thumbnailKey = null;
+		this.titleEditedAt = null;
+		this.summaryEditedAt = null;
 		this.updatedAt = now;
 		return previous;
+	}
+
+	/** 작성자가 제목을 고친다. 이후 분석 결과로 덮어쓰지 않는다. */
+	public void editTitle(String title, Instant now) {
+		this.title = title;
+		this.titleEditedAt = now;
+		this.updatedAt = now;
+	}
+
+	/** 작성자가 요약을 고친다. 빈 글자로 고치면 요약을 비운 채로 둔다. */
+	public void editSummary(String summary, Instant now) {
+		this.summary = summary;
+		this.summaryEditedAt = now;
+		this.updatedAt = now;
+	}
+
+	public boolean isWrittenBy(long memberId) {
+		return this.member.getId() == memberId;
 	}
 
 	/** 지금 영상을 분석할 작업을 붙인다. 작업은 저장된 뒤에 붙인다(답변과 작업이 서로를 가리킨다). */
@@ -150,6 +177,14 @@ public class Answer {
 
 	public AnalysisJob getCurrentJob() {
 		return this.currentJob;
+	}
+
+	public Instant getTitleEditedAt() {
+		return this.titleEditedAt;
+	}
+
+	public Instant getSummaryEditedAt() {
+		return this.summaryEditedAt;
 	}
 
 	public Instant getCreatedAt() {

@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.woorizip.common.family.CurrentMember;
 import com.woorizip.question.application.QuestionService;
+import com.woorizip.question.application.QuestionService.ArchivedQuestion;
 import com.woorizip.question.application.QuestionService.WeeklyQuestion;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +27,10 @@ class QuestionController {
 		return this.questions.current(member.familyId());
 	}
 
-	/** 지금까지 배정된 질문, 최근 주차부터(보관함 R-01). */
+	/** 지금까지 배정된 질문, 최근 주차부터. 질문별 답변 수와 내 답변 여부를 함께 준다(보관함 R-01). */
 	@GetMapping("/families/{familyId}/questions")
-	List<WeeklyQuestion> all(@PathVariable long familyId, @Parameter(hidden = true) CurrentMember member) {
-		return this.questions.all(member.familyId());
+	List<ArchivedQuestion> all(@PathVariable long familyId, @Parameter(hidden = true) CurrentMember member) {
+		return this.questions.all(member.familyId(), member.memberId());
 	}
 
 }
