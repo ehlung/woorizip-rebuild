@@ -15,6 +15,8 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 /**
  * 영상 버킷에 대한 서버의 일. 서버는 영상 파일을 직접 받거나 보내지 않는다(ADR 0003). 앱과 워커가 쓸 서명된 주소를
@@ -29,10 +31,22 @@ public class VideoStorage {
 
 	private final StorageProperties properties;
 
-	VideoStorage(S3Client s3, AwsCredentialsProvider credentials, StorageProperties properties) {
+	private final S3Presigner presigner;
+
+	VideoStorage(S3Client s3, AwsCredentialsProvider credentials, StorageProperties properties, S3Presigner presigner) {
 		this.s3 = s3;
 		this.credentials = credentials;
 		this.properties = properties;
+		this.presigner = presigner;
+	}
+
+	/** {@code key}를 {@code expiresIn} 동안 읽을 수 있는 서명된 주소. 버킷은 비공개라 앱은 이 주소로만 읽는다(ADR 0003). */
+	public String presignRead(String key, Duration expiresIn) {
+		GetObjectPresignRequest request = GetObjectPresignRequest.builder()
+			.signatureDuration(expiresIn)
+			.getObjectRequest(get -> get.bucket(this.properties.bucket()).key(key))
+			.build();
+		return this.presigner.presignGetObject(request).url().toString();
 	}
 
 	/** {@code key} 하나에 정해진 형식과 크기의 파일만 올릴 수 있는 업로드 폼을 만든다. */

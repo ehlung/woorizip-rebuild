@@ -18,6 +18,58 @@ export interface AcceptRequest {
   relation: string;
 }
 
+export type AnswerCardAnalysisStatus = typeof AnswerCardAnalysisStatus[keyof typeof AnswerCardAnalysisStatus];
+
+
+export const AnswerCardAnalysisStatus = {
+  ANALYZING: 'ANALYZING',
+  READY: 'READY',
+  ANALYSIS_FAILED: 'ANALYSIS_FAILED',
+} as const;
+
+export interface Author {
+  memberId?: number;
+  name?: string;
+  relation?: string;
+}
+
+export interface AnswerCard {
+  analysisStatus?: AnswerCardAnalysisStatus;
+  answerId?: number;
+  author?: Author;
+  createdAt?: string;
+  mine?: boolean;
+  summary?: string;
+  thumbnailUrl?: string;
+  title?: string;
+}
+
+export type AnswerDetailAnalysisStatus = typeof AnswerDetailAnalysisStatus[keyof typeof AnswerDetailAnalysisStatus];
+
+
+export const AnswerDetailAnalysisStatus = {
+  ANALYZING: 'ANALYZING',
+  READY: 'READY',
+  ANALYSIS_FAILED: 'ANALYSIS_FAILED',
+} as const;
+
+export interface AnswerDetail {
+  analysisStatus?: AnswerDetailAnalysisStatus;
+  answerId?: number;
+  author?: Author;
+  createdAt?: string;
+  mine?: boolean;
+  questionText?: string;
+  summary?: string;
+  summaryEdited?: boolean;
+  thumbnailUrl?: string;
+  title?: string;
+  titleEdited?: boolean;
+  updatedAt?: string;
+  videoUrl?: string;
+  weekNumber?: number;
+}
+
 export interface ApiFieldError {
   field: string;
   message: string;
@@ -66,6 +118,14 @@ export interface ApiProblem {
   type?: string;
 }
 
+export interface ArchivedQuestion {
+  answerCount?: number;
+  answeredByMe?: boolean;
+  assignedAt?: string;
+  text?: string;
+  weekNumber?: number;
+}
+
 export type CompletedUploadAnalysisStatus = typeof CompletedUploadAnalysisStatus[keyof typeof CompletedUploadAnalysisStatus];
 
 
@@ -101,6 +161,19 @@ export interface CreateFamilyRequest {
      * @maxLength 20
      */
   relation: string;
+}
+
+export interface EditRequest {
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  summary?: string;
+  /**
+     * @minLength 0
+     * @maxLength 100
+     */
+  title?: string;
 }
 
 export interface EmailCodeRequest {
@@ -759,6 +832,91 @@ export const get = async (familyId: number, options?: Parameters<typeof apiFetch
 
 
 
+export type detailResponse200 = {
+  data: AnswerDetail
+  status: 200
+}
+
+export type detailResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type detailResponseSuccess = (detailResponse200) & {
+  headers: Headers;
+};
+export type detailResponseError = (detailResponseDefault) & {
+  headers: Headers;
+};
+
+export type detailResponse = (detailResponseSuccess | detailResponseError)
+
+export const getDetailUrl = (familyId: number,
+    answerId: number,) => {
+
+
+
+
+  return `/families/${familyId}/answers/${answerId}`
+}
+
+export const detail = async (familyId: number,
+    answerId: number, options?: Parameters<typeof apiFetch>[1]): Promise<detailResponse> => {
+
+  return apiFetch<detailResponse>(getDetailUrl(familyId,answerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type editResponse200 = {
+  data: AnswerDetail
+  status: 200
+}
+
+export type editResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type editResponseSuccess = (editResponse200) & {
+  headers: Headers;
+};
+export type editResponseError = (editResponseDefault) & {
+  headers: Headers;
+};
+
+export type editResponse = (editResponseSuccess | editResponseError)
+
+export const getEditUrl = (familyId: number,
+    answerId: number,) => {
+
+
+
+
+  return `/families/${familyId}/answers/${answerId}`
+}
+
+export const edit = async (familyId: number,
+    answerId: number,
+    editRequest: EditRequest, options?: Parameters<typeof apiFetch>[1]): Promise<editResponse> => {
+
+  return apiFetch<editResponse>(getEditUrl(familyId,answerId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(editRequest)
+  }
+);}
+
+
+
 export type membersResponse200 = {
   data: MemberInfo[]
   status: 200
@@ -800,7 +958,7 @@ export const members = async (familyId: number, options?: Parameters<typeof apiF
 
 
 export type allResponse200 = {
-  data: WeeklyQuestion[]
+  data: ArchivedQuestion[]
   status: 200
 }
 
@@ -869,6 +1027,48 @@ export const getCurrentUrl = (familyId: number,) => {
 export const current = async (familyId: number, options?: Parameters<typeof apiFetch>[1]): Promise<currentResponse> => {
 
   return apiFetch<currentResponse>(getCurrentUrl(familyId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type weekResponse200 = {
+  data: AnswerCard[]
+  status: 200
+}
+
+export type weekResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type weekResponseSuccess = (weekResponse200) & {
+  headers: Headers;
+};
+export type weekResponseError = (weekResponseDefault) & {
+  headers: Headers;
+};
+
+export type weekResponse = (weekResponseSuccess | weekResponseError)
+
+export const getWeekUrl = (familyId: number,
+    weekNumber: number,) => {
+
+
+
+
+  return `/families/${familyId}/questions/${weekNumber}/answers`
+}
+
+export const week = async (familyId: number,
+    weekNumber: number, options?: Parameters<typeof apiFetch>[1]): Promise<weekResponse> => {
+
+  return apiFetch<weekResponse>(getWeekUrl(familyId,weekNumber),
   {
     ...options,
     method: 'GET'

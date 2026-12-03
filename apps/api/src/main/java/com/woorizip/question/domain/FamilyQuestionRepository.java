@@ -18,6 +18,10 @@ public interface FamilyQuestionRepository extends JpaRepository<FamilyQuestion, 
 	@EntityGraph(attributePaths = "question")
 	Optional<FamilyQuestion> findFirstByFamilyIdOrderByWeekNumberDesc(long familyId);
 
+	/** 가족의 한 주차 질문. */
+	@EntityGraph(attributePaths = "question")
+	Optional<FamilyQuestion> findByFamilyIdAndWeekNumber(long familyId, int weekNumber);
+
 	/** 지금까지 배정된 질문, 최근 주차부터. */
 	@EntityGraph(attributePaths = "question")
 	List<FamilyQuestion> findByFamilyIdOrderByWeekNumberDesc(long familyId);
