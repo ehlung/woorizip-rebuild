@@ -16,6 +16,11 @@ on:
       - 'apps/api/build.gradle.kts'
       - 'apps/api/gradle/**'
       - '.github/workflows/s3-dev-bucket.yml'
+  # 병합 때의 push 이벤트가 빠져도 오래 비지 않게 매주 한 번 main에서 돈다. 2026-12-02 GitHub 장애
+  # ("Incident with Webhooks and Actions") 동안 PR #21 병합 커밋의 push 실행이 생기지 않았다.
+  # 정각은 실행이 밀리거나 빠질 수 있어 피한다(GitHub 문서 "Events that trigger workflows", schedule).
+  schedule:
+    - cron: '37 0 * * 1' # 매주 월요일 00:37 UTC (한국 시간 09:37)
   workflow_dispatch:
 
 permissions:
