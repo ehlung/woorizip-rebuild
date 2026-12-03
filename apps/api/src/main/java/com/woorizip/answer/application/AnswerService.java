@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.woorizip.answer.domain.AnalysisJobRepository;
 import com.woorizip.answer.domain.AnalysisStatus;
@@ -21,6 +22,9 @@ import com.woorizip.family.domain.Member;
 import com.woorizip.infra.db.AdvisoryLocks;
 import com.woorizip.infra.storage.StorageDeleter;
 import com.woorizip.infra.storage.VideoStorage;
+import com.woorizip.reaction.application.ReactionService;
+import com.woorizip.reaction.application.ReactionService.ReactionGroup;
+import com.woorizip.reaction.domain.ReactionRepository;
 import com.woorizip.question.domain.FamilyQuestion;
 import com.woorizip.question.domain.FamilyQuestionRepository;
 import org.springframework.stereotype.Service;
@@ -28,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 답변 보기, 고치기, 지우기 (docs/plans/answers.md "PR 2", "PR 2-2"). 가족 경로라 구성원 확인을 마친 뒤 불린다.
+ * 목록에는 반응 수를, 상세에는 반응을 함께 준다("PR 3").
  *
  * <p>제목은 작성자가 고친 것, AI가 만든 것, 질문 문구 순서로 채운다(03-architecture 5장의 기본값). 영상과 썸네일은
  * 서명된 읽기 주소로 준다(ADR 0003).
@@ -56,11 +61,15 @@ public class AnswerService {
 
 	private final AdvisoryLocks locks;
 
+	private final ReactionService reactionService;
+
+	private final ReactionRepository reactions;
+
 	private final Clock clock;
 
 	AnswerService(AnswerRepository answers, AnalysisJobRepository jobs, UploadSessionRepository sessions,
 			FamilyQuestionRepository familyQuestions, VideoStorage storage, StorageDeleter deleter,
-			AdvisoryLocks locks, Clock clock) {
+			AdvisoryLocks locks, ReactionService reactionService, ReactionRepository reactions, Clock clock) {
 		this.answers = answers;
 		this.jobs = jobs;
 		this.sessions = sessions;
@@ -68,6 +77,8 @@ public class AnswerService {
 		this.storage = storage;
 		this.deleter = deleter;
 		this.locks = locks;
+		this.reactionService = reactionService;
+		this.reactions = reactions;
 		this.clock = clock;
 	}
 
@@ -76,16 +87,17 @@ public class AnswerService {
 	public List<AnswerCard> week(CurrentMember member, int weekNumber) {
 		FamilyQuestion question = this.familyQuestions.findByFamilyIdAndWeekNumber(member.familyId(), weekNumber)
 			.orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+		Map<Long, Long> reactionCounts = this.reactionService.countsByAnswer(question.getId());
 		return this.answers.findByFamilyQuestionIdOrderByCreatedAtAscIdAsc(question.getId())
 			.stream()
-			.map(answer -> AnswerCard.of(answer, member, this))
+			.map(answer -> AnswerCard.of(answer, member, this, reactionCounts.getOrDefault(answer.getId(), 0L)))
 			.toList();
 	}
 
 	/** 답변 상세(H-04). 다른 가족의 답변은 없는 답변과 같이 404다(A-34). */
 	@Transactional(readOnly = true)
 	public AnswerDetail detail(CurrentMember member, long answerId) {
-		return AnswerDetail.of(find(member, answerId), member, this);
+		return detailOf(find(member, answerId), member);
 	}
 
 	/**
@@ -109,7 +121,7 @@ public class AnswerService {
 		if (newSummary != null) {
 			answer.editSummary(newSummary.isEmpty() ? null : newSummary, now);
 		}
-		return AnswerDetail.of(answer, member, this);
+		return detailOf(answer, member);
 	}
 
 	/**
@@ -134,8 +146,13 @@ public class AnswerService {
 		this.answers.flush();
 		this.jobs.deleteByAnswerId(answerId);
 		this.sessions.deleteByAnswerId(answerId);
+		this.reactions.deleteByAnswerId(answerId);
 		this.answers.delete(answer);
 		this.deleter.schedule(prefix, this.clock.instant(), VideoFiles.DELETE_AGAIN_AFTER);
+	}
+
+	private AnswerDetail detailOf(Answer answer, CurrentMember member) {
+		return AnswerDetail.of(answer, member, this, this.reactionService.groupsOf(answer.getId(), member.memberId()));
 	}
 
 	private Answer find(CurrentMember member, long answerId) {
@@ -179,14 +196,15 @@ public class AnswerService {
 	/**
 	 * 답변 카드. {@code thumbnailUrl}이 비어 있으면 앱이 기본 이미지를 보여 준다.
 	 * @param mine 요청한 구성원이 쓴 답변인지
+	 * @param reactionCount 모든 종류를 더한 반응 수
 	 */
 	public record AnswerCard(long answerId, Author author, String title, String summary, String thumbnailUrl,
-			AnalysisStatus analysisStatus, Instant createdAt, boolean mine) {
+			AnalysisStatus analysisStatus, Instant createdAt, boolean mine, long reactionCount) {
 
-		static AnswerCard of(Answer answer, CurrentMember member, AnswerService service) {
+		static AnswerCard of(Answer answer, CurrentMember member, AnswerService service, long reactionCount) {
 			return new AnswerCard(answer.getId(), Author.of(answer.getMember()), titleOf(answer), answer.getSummary(),
 					service.readUrl(answer.getThumbnailKey()), answer.getAnalysisStatus(), answer.getCreatedAt(),
-					answer.isWrittenBy(member.memberId()));
+					answer.isWrittenBy(member.memberId()), reactionCount);
 		}
 
 	}
@@ -195,18 +213,21 @@ public class AnswerService {
 	 * 답변 상세. {@code videoUrl}과 {@code thumbnailUrl}은 1시간 동안 쓸 수 있는 서명된 읽기 주소다.
 	 * @param titleEdited 작성자가 제목을 직접 고쳤는지
 	 * @param summaryEdited 작성자가 요약을 직접 고쳤는지
+	 * @param reactions 네 종류 반응마다 수, 누른 구성원, 내가 눌렀는지
 	 */
 	public record AnswerDetail(long answerId, int weekNumber, String questionText, Author author, String title,
 			boolean titleEdited, String summary, boolean summaryEdited, String videoUrl, String thumbnailUrl,
-			AnalysisStatus analysisStatus, Instant createdAt, Instant updatedAt, boolean mine) {
+			AnalysisStatus analysisStatus, Instant createdAt, Instant updatedAt, boolean mine,
+			List<ReactionGroup> reactions) {
 
-		static AnswerDetail of(Answer answer, CurrentMember member, AnswerService service) {
+		static AnswerDetail of(Answer answer, CurrentMember member, AnswerService service,
+				List<ReactionGroup> reactions) {
 			FamilyQuestion question = answer.getFamilyQuestion();
 			return new AnswerDetail(answer.getId(), question.getWeekNumber(), question.getQuestion().getText(),
 					Author.of(answer.getMember()), titleOf(answer), answer.getTitleEditedAt() != null,
 					answer.getSummary(), answer.getSummaryEditedAt() != null, service.readUrl(answer.getVideoKey()),
 					service.readUrl(answer.getThumbnailKey()), answer.getAnalysisStatus(), answer.getCreatedAt(),
-					answer.getUpdatedAt(), answer.isWrittenBy(member.memberId()));
+					answer.getUpdatedAt(), answer.isWrittenBy(member.memberId()), reactions);
 		}
 
 	}

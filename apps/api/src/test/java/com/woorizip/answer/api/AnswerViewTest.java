@@ -181,14 +181,23 @@ class AnswerViewTest {
 
 		String grandma = this.api.newUser("할머니");
 		long large = this.api.createFamily(grandma, "큰집", "할머니");
-		this.uploads.answer(grandma, large, 1);
-		this.uploads.answer(this.api.join(grandma, large, "아빠"), large, 1);
-		this.uploads.answer(this.api.join(grandma, large, "딸"), large, 1);
+		long grandmaAnswer = this.uploads.answer(grandma, large, 1);
+		String dad = this.api.join(grandma, large, "아빠");
+		long dadAnswer = this.uploads.answer(dad, large, 1);
+		String daughter = this.api.join(grandma, large, "딸");
+		this.uploads.answer(daughter, large, 1);
+		// 반응이 달린 답변이 있어도 답변마다 쿼리가 늘지 않는다.
+		this.api.put(dad, "/families/" + large + "/answers/" + grandmaAnswer + "/reactions/LOVE");
+		this.api.put(daughter, "/families/" + large + "/answers/" + grandmaAnswer + "/reactions/LAUGH");
+		this.api.put(grandma, "/families/" + large + "/answers/" + dadAnswer + "/reactions/CLAP");
 
 		long oneAnswer = countStatements(() -> this.api.get(mom, "/families/" + small + "/questions/1/answers")
 			.andExpect(jsonPath("$.length()").value(1)));
 		long threeAnswers = countStatements(() -> this.api.get(grandma, "/families/" + large + "/questions/1/answers")
-			.andExpect(jsonPath("$.length()").value(3)));
+			.andExpect(jsonPath("$.length()").value(3))
+			.andExpect(jsonPath("$[0].reactionCount").value(2))
+			.andExpect(jsonPath("$[1].reactionCount").value(1))
+			.andExpect(jsonPath("$[2].reactionCount").value(0)));
 
 		assertThat(threeAnswers).isEqualTo(oneAnswer);
 	}

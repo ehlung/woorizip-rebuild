@@ -27,6 +27,7 @@ import com.woorizip.infra.storage.VideoStorage;
 import com.woorizip.question.domain.FamilyQuestion;
 import com.woorizip.question.domain.FamilyQuestionRepository;
 import com.woorizip.question.domain.QuestionSchedule;
+import com.woorizip.reaction.domain.ReactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -62,6 +63,8 @@ public class UploadService {
 
 	private final StorageDeleter deleter;
 
+	private final ReactionRepository reactions;
+
 	private final AdvisoryLocks locks;
 
 	private final TransactionTemplate transaction;
@@ -70,7 +73,8 @@ public class UploadService {
 
 	UploadService(UploadSessionRepository sessions, AnswerRepository answers, AnalysisJobRepository jobs,
 			FamilyQuestionRepository familyQuestions, MemberRepository members, VideoStorage storage,
-			StorageDeleter deleter, AdvisoryLocks locks, TransactionTemplate transaction, Clock clock) {
+			StorageDeleter deleter, ReactionRepository reactions, AdvisoryLocks locks, TransactionTemplate transaction,
+			Clock clock) {
 		this.sessions = sessions;
 		this.answers = answers;
 		this.jobs = jobs;
@@ -78,6 +82,7 @@ public class UploadService {
 		this.members = members;
 		this.storage = storage;
 		this.deleter = deleter;
+		this.reactions = reactions;
 		this.locks = locks;
 		this.transaction = transaction;
 		this.clock = clock;
@@ -164,6 +169,8 @@ public class UploadService {
 			this.jobs.flush();
 			// 취소된 작업을 처리하던 워커가 아직 이전 영상을 읽고 있을 수 있어, 작업 임대 시간이 지난 뒤 한 번 더 지운다.
 			this.deleter.schedule(VideoFiles.prefixOf(replaced), now, VideoFiles.DELETE_AGAIN_AFTER);
+			// 가족이 남긴 반응은 이전 영상에 대한 것이라 지운다. 앱은 다시 찍기 전에 이를 알린다(docs/plans/answers.md "PR 3").
+			this.reactions.deleteByAnswerId(answer.getId());
 		}
 		AnalysisJob job = this.jobs.save(AnalysisJob.pendingFor(answer, now));
 		answer.analyzeWith(job);
