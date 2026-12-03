@@ -26,7 +26,7 @@
 | 2 | 답변 보기와 고치기: 주차별 답변 목록, 답변 상세(재생 주소), 제목·요약 수정. 보관함 질문 목록에 답변 수와 내 답변 여부 | A-34, A-36(수정), A-53 | 완료 ([#25](https://github.com/ehlung/woorizip-rebuild/pull/25), 2026-12-03) |
 | 2-2 | 답변 삭제와 저장소 정리: 답변 삭제, S3 파일은 삭제 작업으로 재시도하며 지우기(03-architecture 9장), 다시 찍기로 바뀐 이전 영상도 같은 삭제 작업으로 정리, 영상 단위 S3 경로 | A-36(삭제), A-67, A-69 | 완료 ([#26](https://github.com/ehlung/woorizip-rebuild/pull/26), 2026-12-03) |
 | 3 | 반응: 구성원 한 명이 답변 하나에 반응 종류마다 하나씩. 답변 상세에 누가 눌렀는지, 목록에 반응 수 | A-34(반응), A-53(반응 수) | 완료 ([#27](https://github.com/ehlung/woorizip-rebuild/pull/27), 2026-12-03) |
-| 4-1 | 분석 작업 가져가기: 내부 API로 작업 가져가기(long polling), lease 만료와 재시도, 분석 작업 표를 `analysis/`로 옮기기 | A-03, A-04, A-05 | 진행 중 (브랜치 `feat/analysis-jobs`) |
+| 4-1 | 분석 작업 가져가기: 내부 API로 작업 가져가기(long polling), lease 만료와 재시도, 분석 작업 표를 `analysis/`로 옮기기 | A-03, A-04, A-05 | 완료 ([#29](https://github.com/ehlung/woorizip-rebuild/pull/29), 2026-12-03) |
 | 4-2 | 분석 결과 보고와 반영: 결과 보고 내부 API, 늦은 결과 거르기, 일시적·영구 실패, 결과 반영과 기본값 | A-13~A-17 | 할 일 |
 
 AI 워커(Python, [ADR 0011](../adr/0011-ai-worker-framework.md))와 내부 API 인증([ADR 0005](../adr/0005-service-communication.md))은 이 계획 밖의 작업이다. 4번은 워커 없이 테스트에서 워커 역할을 대신해 확인한다. 4번은 둘로 나눴다(2026-12-03 사용자 결정, 아래 "정한 것").
