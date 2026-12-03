@@ -7,6 +7,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import com.woorizip.S3MockConfiguration;
 import com.woorizip.TestClockConfiguration;
@@ -184,29 +185,65 @@ class ReactionTest {
 		assertThat(reactionCount(answerId)).isEqualTo(1);
 	}
 
+	/**
+	 * 답변 삭제가 반응 행을 지운 뒤 답변 행을 지우기 전에 반응이 들어오는 경우. 그 틈은 짧아서 동시에 보내기만 해서는 매번
+	 * 겹치지 않는다. 테스트에서만 트리거를 걸어 삭제가 반응 행을 지운 직후 멈추게 하고, 멈춘 것을 확인한 뒤 반응을 보낸다.
+	 * 잠금이 없으면 반응이 그 틈에 들어가 답변 삭제가 외래 키에 막힌다.
+	 */
 	@Test
-	void 반응과_답변_삭제가_겹쳐도_실패하지_않고_반응이_남지_않는다() throws Exception {
+	void 답변_삭제가_반응을_지운_뒤_멈춘_사이에_반응을_보내도_삭제가_실패하지_않는다() throws Exception {
 		String mom = this.api.newUser("엄마");
 		long familyId = this.api.createFamily(mom, "우리집", "엄마");
-		List<String> family = new ArrayList<>();
-		for (int i = 0; i < 6; i++) {
-			family.add(this.api.join(mom, familyId, "가족" + i));
-		}
+		String dad = this.api.join(mom, familyId, "아빠");
+		String son = this.api.join(mom, familyId, "아들");
 		long answerId = this.uploads.answer(mom, familyId, 1);
+		// 트리거는 지워지는 반응 행마다 돈다. 삭제가 지울 반응을 하나 남겨 둔다.
+		react(dad, familyId, answerId, "LOVE").andExpect(status().isOk());
 
-		List<Callable<Integer>> tasks = new ArrayList<>();
-		for (String member : family) {
-			for (String type : new String[] { "LOVE", "LAUGH", "TOUCHED", "CLAP" }) {
-				tasks.add(() -> statusOf(react(member, familyId, answerId, type)));
-			}
+		pauseAfterDeletingReactionsOf(answerId);
+		ExecutorService pool = Executors.newSingleThreadExecutor();
+		try {
+			Future<Integer> deletion = pool
+				.submit(() -> statusOf(this.api.delete(mom, "/families/" + familyId + "/answers/" + answerId)));
+			waitUntilPaused();
+
+			int reacted = statusOf(react(son, familyId, answerId, "LOVE"));
+
+			assertThat(deletion.get()).isEqualTo(204);
+			assertThat(reacted).isEqualTo(404);
+			assertThat(reactionCount(answerId)).isZero();
 		}
-		tasks.add(() -> statusOf(this.api.delete(mom, "/families/" + familyId + "/answers/" + answerId)));
+		finally {
+			pool.shutdownNow();
+			this.jdbc.execute("DROP TRIGGER IF EXISTS test_pause_reaction_delete ON reactions");
+			this.jdbc.execute("DROP FUNCTION IF EXISTS test_pause_reaction_delete()");
+		}
+	}
 
-		List<Integer> statuses = concurrently(tasks);
+	/** 이 답변의 반응 행이 지워지면 그 트랜잭션을 1초 멈추는 테스트용 트리거. 테스트가 끝나면 지운다. */
+	private void pauseAfterDeletingReactionsOf(long answerId) {
+		this.jdbc.execute("""
+				CREATE FUNCTION test_pause_reaction_delete() RETURNS trigger AS $$
+				BEGIN
+				    PERFORM pg_sleep(1);
+				    RETURN NULL;
+				END
+				$$ LANGUAGE plpgsql
+				""");
+		this.jdbc.execute("CREATE TRIGGER test_pause_reaction_delete AFTER DELETE ON reactions FOR EACH ROW WHEN (OLD.answer_id = "
+				+ answerId + ") EXECUTE FUNCTION test_pause_reaction_delete()");
+	}
 
-		assertThat(statuses.get(statuses.size() - 1)).isEqualTo(204);
-		assertThat(statuses.subList(0, statuses.size() - 1)).allMatch(code -> code == 200 || code == 404);
-		assertThat(reactionCount(answerId)).isZero();
+	/** 어느 연결이 pg_sleep으로 멈출 때까지 기다린다(PostgreSQL 17 문서의 wait event PgSleep). */
+	private void waitUntilPaused() throws InterruptedException {
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (this.jdbc.queryForObject("SELECT COUNT(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'",
+				Long.class) == 0) {
+			if (System.nanoTime() > deadline) {
+				throw new AssertionError("답변 삭제가 멈추지 않았다");
+			}
+			Thread.sleep(10);
+		}
 	}
 
 	private ResultActions react(String token, long familyId, long answerId, String type) throws Exception {
