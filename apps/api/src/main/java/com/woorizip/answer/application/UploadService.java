@@ -7,8 +7,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import com.woorizip.answer.domain.AnalysisJob;
-import com.woorizip.answer.domain.AnalysisJobRepository;
+import com.woorizip.analysis.domain.AnalysisJob;
+import com.woorizip.analysis.domain.AnalysisJobRepository;
 import com.woorizip.answer.domain.AnalysisStatus;
 import com.woorizip.answer.domain.Answer;
 import com.woorizip.answer.domain.AnswerRepository;
@@ -163,6 +163,11 @@ public class UploadService {
 			answer = this.answers.save(Answer.analyzing(locked.getFamilyQuestion(), writer, videoKey, now));
 		}
 		else {
+			// 워커에 넘기거나 lease를 만료시키는 쪽과 같은 작업 행을 바꾸므로, 행을 잠가 최신 상태에서 취소한다. 답변 잠금을
+			// 먼저 잡고 작업 행을 잠그는 순서는 lease 만료와 같다(docs/plans/answers.md "PR 4-1").
+			if (answer.getCurrentJob() != null) {
+				this.jobs.lockById(answer.getCurrentJob().getId());
+			}
 			String replaced = answer.replaceVideo(videoKey, now);
 			// 새 작업은 저장하는 즉시 INSERT된다(IDENTITY). 이전 작업의 취소를 먼저 반영해야 "답변 하나에 진행 중인
 			// 작업은 하나" 제약(analysis_jobs_one_active_per_answer)에 걸리지 않는다.

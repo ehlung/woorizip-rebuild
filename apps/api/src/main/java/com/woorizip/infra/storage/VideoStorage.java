@@ -22,6 +22,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 /**
  * 영상 버킷에 대한 서버의 일. 서버는 영상 파일을 직접 받거나 보내지 않는다(ADR 0003). 앱과 워커가 쓸 서명된 주소를
@@ -52,6 +53,18 @@ public class VideoStorage {
 			.getObjectRequest(get -> get.bucket(this.properties.bucket()).key(key))
 			.build();
 		return this.presigner.presignGetObject(request).url().toString();
+	}
+
+	/**
+	 * {@code key}에 {@code expiresIn} 동안 한 번 올릴 수 있는 서명된 PUT 주소. 워커가 썸네일과 재생용 영상을 올릴 때
+	 * 쓴다. 올릴 때 Content-Type이 {@code contentType}과 같아야 한다.
+	 */
+	public String presignWrite(String key, String contentType, Duration expiresIn) {
+		PutObjectPresignRequest request = PutObjectPresignRequest.builder()
+			.signatureDuration(expiresIn)
+			.putObjectRequest(put -> put.bucket(this.properties.bucket()).key(key).contentType(contentType))
+			.build();
+		return this.presigner.presignPutObject(request).url().toString();
 	}
 
 	/** {@code key} 하나에 정해진 형식과 크기의 파일만 올릴 수 있는 업로드 폼을 만든다. */

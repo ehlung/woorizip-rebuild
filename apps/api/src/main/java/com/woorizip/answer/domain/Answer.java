@@ -2,6 +2,7 @@ package com.woorizip.answer.domain;
 
 import java.time.Instant;
 
+import com.woorizip.analysis.domain.AnalysisJob;
 import com.woorizip.family.domain.Family;
 import com.woorizip.family.domain.Member;
 import com.woorizip.question.domain.FamilyQuestion;
@@ -150,6 +151,20 @@ public class Answer {
 			throw new IllegalArgumentException("이 답변의 지금 영상에 대한 작업이 아니다");
 		}
 		this.currentJob = job;
+	}
+
+	/** 이 작업이 지금 영상을 분석하는 작업인지. 다시 찍기로 취소된 작업이면 false다. */
+	public boolean isAnalyzedBy(AnalysisJob job) {
+		return this.currentJob != null && this.currentJob.getId().equals(job.getId());
+	}
+
+	/**
+	 * 분석이 끝내 실패했다. 영상은 그대로 재생하고, 비어 있는 제목, 요약, 썸네일은 앱이 기본값으로 보여 준다(ADR 0004의
+	 * 2번).
+	 */
+	public void analysisFailed(Instant now) {
+		this.analysisStatus = AnalysisStatus.ANALYSIS_FAILED;
+		this.updatedAt = now;
 	}
 
 	public Long getId() {

@@ -152,7 +152,7 @@ refresh token과 비밀번호 재설정 코드는 도메인이 아닌 인증 구
 
 ### 내부 API
 
-AI 워커만 부르는 API다. 공개 API와 경로를 나누고, 인증 방식은 [0005](adr/0005-service-communication.md)에서 확정한다.
+AI 워커만 부르는 API다. 공개 API와 경로를 나누고, 인증 방식은 [0005](adr/0005-service-communication.md)에서 확정한다. 확정하기 전까지는 운영에서 닫아 두고, local과 test 프로필에서만 등록되는 개발용 워커 인증으로 부른다([plans/answers.md](plans/answers.md), 2026-12-03).
 
 **작업 요청** `POST /internal/analysis-jobs/claim`
 
