@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import com.woorizip.family.domain.Family;
 import com.woorizip.family.domain.FamilyRepository;
+import com.woorizip.notification.application.PushNotifications;
 import com.woorizip.question.domain.FamilyQuestion;
 import com.woorizip.question.domain.FamilyQuestionRepository;
 import com.woorizip.question.domain.FirstQuestionWeek;
@@ -20,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 가족에 주차 질문을 배정한다 (docs/plans/questions.md, 03-architecture 7장).
  *
- * <p>질문 은행의 {@code position} 순서대로 주차마다 하나씩 배정한다. 질문 은행을 다 쓰면 더 배정하지 않는다. 새 질문
- * 알림은 푸시 알림 기능을 만들 때 같은 트랜잭션에 더한다.
+ * <p>질문 은행의 {@code position} 순서대로 주차마다 하나씩 배정한다. 질문 은행을 다 쓰면 더 배정하지 않는다. 스케줄러가
+ * 배정하면 같은 트랜잭션에서 새 질문 알림을 저장한다(docs/plans/push.md "PR 2").
  */
 @Service
 public class QuestionAssigner {
@@ -35,13 +36,16 @@ public class QuestionAssigner {
 
 	private final FamilyQuestionRepository familyQuestions;
 
+	private final PushNotifications notifications;
+
 	private final Clock clock;
 
 	QuestionAssigner(FamilyRepository families, QuestionRepository questions,
-			FamilyQuestionRepository familyQuestions, Clock clock) {
+			FamilyQuestionRepository familyQuestions, PushNotifications notifications, Clock clock) {
 		this.families = families;
 		this.questions = questions;
 		this.familyQuestions = familyQuestions;
+		this.notifications = notifications;
 		this.clock = clock;
 	}
 
@@ -65,20 +69,23 @@ public class QuestionAssigner {
 		for (Family family : due) {
 			Integer lastWeek = this.familyQuestions.findLastWeek(family.getId());
 			// V6 전에 만든 가족은 여기서 1주차를 받는다. 고른 적이 없으므로 다음 월요일에 2주차를 받는다.
-			assign(family, (lastWeek == null) ? 1 : lastWeek + 1, now, FirstQuestionWeek.NEXT_MONDAY);
+			assign(family, (lastWeek == null) ? 1 : lastWeek + 1, now, FirstQuestionWeek.NEXT_MONDAY)
+				.ifPresent(question -> this.notifications.newQuestion(family.getId(), question, now));
 		}
 		return due.size();
 	}
 
-	private void assign(Family family, int week, Instant now, FirstQuestionWeek firstWeek) {
+	/** 배정한 질문. 질문 은행을 다 써서 배정하지 않았으면 빈 값이다. */
+	private Optional<FamilyQuestion> assign(Family family, int week, Instant now, FirstQuestionWeek firstWeek) {
 		Optional<Question> question = this.questions.findByPosition(week);
 		if (question.isEmpty()) {
 			family.stopQuestions();
-			return;
+			return Optional.empty();
 		}
-		this.familyQuestions.save(new FamilyQuestion(family, week, question.get(), now));
+		FamilyQuestion assigned = this.familyQuestions.save(new FamilyQuestion(family, week, question.get(), now));
 		family.scheduleNextQuestion(
 				(week == 1) ? QuestionSchedule.afterFirstWeek(now, firstWeek) : QuestionSchedule.afterWeek(now));
+		return Optional.of(assigned);
 	}
 
 }

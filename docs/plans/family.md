@@ -12,8 +12,8 @@
 가입·로그인
 -> 내 계정 조회 (GET /me)
    ├ 가족 없음 (가족 연결 화면)
-   │  ├ 새 가족 만들기: 가족 이름, 호칭 (POST /families) -> 초대 코드 공유
-   │  └ 초대 코드 입력 -> 가족 확인 (POST /family-invites/lookup) -> 호칭 선택 -> 참여 (POST /family-invites/accept)
+   │  ├ 새 가족 만들기: 가족 이름 (POST /families) -> 초대 코드 공유
+   │  └ 초대 코드 입력 -> 가족 확인 (POST /family-invites/lookup) -> 내 별명이 이미 있으면 이 가족에서 쓸 별명 입력 -> 참여 (POST /family-invites/accept)
    └ 가족 있음 -> 홈
 -> 가족 경로 API (/families/{familyId}/...)
    공통 계층이 "요청한 사용자가 이 가족의 활성 구성원인가"를 먼저 확인한다. 아니면 404
@@ -25,16 +25,16 @@
 
 | API | 하는 일 | 응답 |
 | --- | --- | --- |
-| `GET /me` | 내 계정과 지금 속한 가족 | 200 `{userId, name, screenSize, family: {familyId, name} 또는 null}` |
-| `POST /families` `{name, relation}` | 가족을 만들고 초대 코드를 발급한다. 만든 사람이 방장이 된다 | 201 가족 정보. 이미 가족에 속해 있으면 409 |
-| `POST /family-invites/lookup` `{inviteCode}` | 초대 코드로 들어갈 가족을 확인한다(화면 A-08) | 200 `{familyName, ownerName, memberCount}`. 없는 코드면 404 `INVITE_CODE_INVALID`. 틀린 입력이 1시간에 10번이 되면 429 `INVITE_CODE_LOCKED`와 `Retry-After` |
-| `POST /family-invites/accept` `{inviteCode, relation}` | 초대 코드로 가족에 들어간다 | 201 가족 정보. 이미 가족에 속해 있으면 409 `ALREADY_IN_FAMILY`, 20명이 찼으면 409 `FAMILY_FULL`. 틀린 코드는 확인과 같이 센다 |
+| `GET /me` | 내 계정과 지금 속한 가족 | 200 `{userId, nickname, screenSize, family: {familyId, name} 또는 null}` |
+| `POST /families` `{name}` | 가족을 만들고 초대 코드를 발급한다. 만든 사람이 가입 때의 별명으로 방장이 된다 | 201 가족 정보. 이미 가족에 속해 있으면 409 |
+| `POST /family-invites/lookup` `{inviteCode}` | 초대 코드로 들어갈 가족을 확인한다(화면 A-08) | 200 `{familyName, ownerNickname, memberCount, myNicknameTaken}`. 없는 코드면 404 `INVITE_CODE_INVALID`. 틀린 입력이 1시간에 10번이 되면 429 `INVITE_CODE_LOCKED`와 `Retry-After` |
+| `POST /family-invites/accept` `{inviteCode, nickname?}` | 초대 코드로 가족에 들어간다. 별명을 보내지 않으면 가입 때의 별명으로 들어간다 | 201 가족 정보. 이미 가족에 속해 있으면 409 `ALREADY_IN_FAMILY`, 20명이 찼으면 409 `FAMILY_FULL`, 가족에 같은 별명이 있으면 409 `NICKNAME_TAKEN`. 틀린 코드는 확인과 같이 센다 |
 | `GET /families/{familyId}` | 가족 이름, 초대 코드, 만든 날 | 200 |
-| `GET /families/{familyId}/members` | 활성 구성원 목록(이름, 호칭, 방장 여부) | 200 |
+| `GET /families/{familyId}/members` | 활성 구성원 목록(별명, 방장 여부) | 200 |
 
 - 초대 코드 확인과 참여는 경로 대신 요청 본문으로 코드를 받는다. 경로에 넣으면 서버와 프록시의 접근 로그에 코드가 남는다.
 - 구성원 목록의 "이번 주 답변 여부"(화면 F-01)는 답변 기능을 만들 때 더한다.
-- 호칭은 앱이 목록(엄마, 아빠, 딸, 아들 등)과 직접 입력을 보여 주고, 서버는 1~20자 글자로 받는다(V1의 `members.relation`).
+- 호칭은 2026-12-04에 없앴다. 가족 안에서는 별명(1~20자)으로 부르고, 같은 가족의 활성 구성원끼리는 별명이 겹치지 않는다(V13). 가족 확인 응답의 `myNicknameTaken`이 참이면, 앱이 이 가족에서 쓸 다른 별명을 받아 참여할 때 보낸다. 서버도 참여할 때 가족 행을 잠근 채 다시 확인한다(아래 "정한 것").
 
 ## 가족 경로 권한 확인
 
@@ -80,6 +80,7 @@ A-34(다른 가족 리소스 ID)와 A-36(작성자 확인)은 ID로 찾는 리�
 
 | 날짜 | 내용 | 이유 |
 | --- | --- | --- |
+| 2026-12-04 | 호칭(엄마, 아빠 등)을 없애고, 가입 때 받던 이름을 별명으로 바꾼다. 가족 안에서는 별명으로 부르고, 같은 가족의 활성 구성원끼리는 별명이 겹치지 않는다. 초대 코드로 들어올 때 같은 별명이 있으면 이 가족에서 쓸 다른 별명을 받는다 | 사용자 결정. 이름은 딱딱하고, 앱에서 본명을 쓰는 사람은 드물다. 가족은 서로 엄마, 아빠인 것을 이미 알아서 앱이 호칭을 따로 보여 줄 필요가 없고, 호칭은 아들이 둘이거나 삼촌이 여럿이면 겹친다. 별명도 겹칠 수 있어 들어올 때 막는다. 표는 V13에서 `users.name`, `members.name`을 `nickname`으로 바꾸고 `members.relation`을 지웠다 |
 | 2026-11-30 | 가족을 먼저 만들고, 서버 기능을 한두 개 더 만든 뒤 앱 화면을 몰아서 만든다 | 사용자 결정. 답변, 보관함, 알림이 모두 가족에 기대고 있어 가족이 다음 막힌 곳이다 |
 | 2026-11-30 | 가족 경로가 아닌 요청이나 가족이 없는 사용자의 가족 경로 요청은, 다른 가족 경로 요청과 같은 404로 답한다 | ADR 0008의 "다른 가족의 리소스와 존재하지 않는 리소스는 같은 응답(404)". 403으로 답하면 그 ID의 가족이 있다는 것이 드러난다 |
 | 2026-11-30 | 가족 경로 권한 확인은 Spring MVC 인터셉터로 만든다. 확인을 통과한 구성원을 컨트롤러 인자(`CurrentMember`)로 넘긴다 | ADR 0008이 "Spring Security 또는 인터셉터"로 남긴 것을 정했다. 거부를 다른 오류와 같은 `ApiProblem` 404로 돌려주고, 확인한 구성원을 컨트롤러에 넘기기 쉽다. 가족 경로가 아닌 API가 `CurrentMember`를 받으려 하면 프로그램 오류로 막아, 확인 없이 구성원을 쓰는 코드가 생기지 않게 한다 |

@@ -45,6 +45,12 @@ public interface PushDeliveryRepository extends JpaRepository<PushDelivery, Long
 			""", nativeQuery = true)
 	List<PushDelivery> lockReceiptsDue(@Param("now") Instant now, @Param("limit") int limit);
 
+	/** 아직 보내지 않은 알림 가운데 원인 키가 {@code causePrefix}로 시작하는 것을 지운다. */
+	@Modifying
+	@Query(value = "DELETE FROM push_deliveries WHERE status = 'PENDING' AND starts_with(cause_key, :causePrefix)",
+			nativeQuery = true)
+	int deletePendingByCausePrefix(@Param("causePrefix") String causePrefix);
+
 	/** 끝난 지 오래된 알림을 지운다. 알림 문구에 가족의 이름이 들어 있다. */
 	@Modifying
 	@Query("DELETE FROM PushDelivery d WHERE d.status <> com.woorizip.notification.domain.PushDeliveryStatus.PENDING "

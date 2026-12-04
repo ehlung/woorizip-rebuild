@@ -99,7 +99,7 @@ class AnalysisJobClaimTest {
 	@Test
 	void 워커가_작업을_가져가면_진행_중이_되고_질문과_영상_주소와_올릴_주소를_받는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(session, "video/mp4");
 		long answerId = answerIdOf(this.uploads.complete(mom, familyId, session.id()));
@@ -220,7 +220,7 @@ class AnalysisJobClaimTest {
 	@Test
 	void 네_번째_시도까지_lease가_지나면_실패로_끝나고_답변은_기본값으로_분석_실패가_된다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		long jobId = currentJobOf(answerId);
 
@@ -249,7 +249,7 @@ class AnalysisJobClaimTest {
 	@Test
 	void 다시_찍기로_취소된_작업은_넘기지_않고_마지막_영상의_작업만_넘긴다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		long firstJob = currentJobOf(answerId);
 		this.uploads.answer(mom, familyId, 1);
@@ -263,7 +263,7 @@ class AnalysisJobClaimTest {
 	@Test
 	void 다시_찍기로_취소된_작업은_lease가_지나도_답변을_바꾸지_않는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		long firstJob = currentJobOf(answerId);
 		claim().andExpect(jsonPath("$.jobId").value(firstJob));
@@ -284,7 +284,7 @@ class AnalysisJobClaimTest {
 	@Test
 	void 답변_삭제와_마지막_시도의_lease_만료가_겹쳐도_둘_다_실패하지_않는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		long jobId = currentJobOf(answerId);
 		claim().andExpect(jsonPath("$.jobId").value(jobId));
@@ -385,7 +385,7 @@ class AnalysisJobClaimTest {
 	/** 새 가족의 방장이 이번 주 질문에 답한 답변. */
 	private long newAnswer() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		return this.uploads.answer(mom, familyId, 1);
 	}
 

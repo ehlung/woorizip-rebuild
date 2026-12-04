@@ -59,7 +59,7 @@ public class FamilyService {
 	 * 1주차 질문도 함께 배정한다(docs/plans/questions.md).
 	 */
 	@Transactional
-	public FamilyInfo create(long userId, String name, String relation, FirstQuestionWeek firstQuestionWeek) {
+	public FamilyInfo create(long userId, String name, FirstQuestionWeek firstQuestionWeek) {
 		this.locks.lockForTransaction("family-membership:" + userId);
 		if (this.members.findActiveWithFamilyByUser(userId).isPresent()) {
 			throw new ApiException(ErrorCode.ALREADY_IN_FAMILY);
@@ -67,7 +67,7 @@ public class FamilyService {
 		User user = this.users.findById(userId).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
 		Instant now = this.clock.instant();
 		Family family = this.families.save(new Family(name.strip(), newInviteCode(), now));
-		this.members.save(Member.owner(family, user, relation.strip(), now));
+		this.members.save(Member.owner(family, user, now));
 		// 가족을 만들면 홈에 바로 이번 주 질문이 보이도록 1주차 질문을 같은 트랜잭션에서 배정한다.
 		this.questions.assignFirstWeek(family, now,
 				(firstQuestionWeek != null) ? firstQuestionWeek : FirstQuestionWeek.NEXT_MONDAY);
@@ -104,10 +104,11 @@ public class FamilyService {
 
 	}
 
-	public record MemberInfo(long memberId, String name, String relation, MemberRole role) {
+	/** @param nickname 가족 안에서 보이는 별명 */
+	public record MemberInfo(long memberId, String nickname, MemberRole role) {
 
 		static MemberInfo from(Member member) {
-			return new MemberInfo(member.getId(), member.getName(), member.getRelation(), member.getRole());
+			return new MemberInfo(member.getId(), member.getNickname(), member.getRole());
 		}
 
 	}

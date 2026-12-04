@@ -17,7 +17,7 @@ import jakarta.persistence.Table;
 
 /**
  * 사용자의 가족 소속. 가족 안의 활동(답변, 반응)은 사용자가 아니라 구성원을 가리킨다 (ADR 0008).
- * 이름과 호칭은 가족마다 다를 수 있도록 구성원에 둔다.
+ * 별명은 가족마다 다를 수 있도록 구성원에 둔다. 같은 가족의 활성 구성원끼리는 별명이 겹치지 않는다(V13).
  */
 @Entity
 @Table(name = "members")
@@ -40,10 +40,7 @@ public class Member {
 	private MemberRole role;
 
 	@Column(nullable = false, length = 20)
-	private String name;
-
-	@Column(nullable = false, length = 20)
-	private String relation;
+	private String nickname;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
@@ -58,24 +55,23 @@ public class Member {
 	protected Member() {
 	}
 
-	private Member(Family family, User user, MemberRole role, String relation, Instant joinedAt) {
+	private Member(Family family, User user, MemberRole role, String nickname, Instant joinedAt) {
 		this.family = family;
 		this.user = user;
 		this.role = role;
-		this.name = user.getName();
-		this.relation = relation;
+		this.nickname = nickname;
 		this.status = MemberStatus.ACTIVE;
 		this.joinedAt = joinedAt;
 	}
 
-	/** 가족을 만든 사람. 가입 때의 이름을 구성원 이름의 처음 값으로 쓴다. */
-	public static Member owner(Family family, User user, String relation, Instant joinedAt) {
-		return new Member(family, user, MemberRole.OWNER, relation, joinedAt);
+	/** 가족을 만든 사람. 가입 때의 별명을 그대로 쓴다. 가족의 첫 구성원이라 겹치지 않는다. */
+	public static Member owner(Family family, User user, Instant joinedAt) {
+		return new Member(family, user, MemberRole.OWNER, user.getNickname(), joinedAt);
 	}
 
-	/** 초대 코드로 들어온 사람. */
-	public static Member member(Family family, User user, String relation, Instant joinedAt) {
-		return new Member(family, user, MemberRole.MEMBER, relation, joinedAt);
+	/** 초대 코드로 들어온 사람. 가족에 같은 별명이 있으면 다른 별명으로 들어온다. */
+	public static Member member(Family family, User user, String nickname, Instant joinedAt) {
+		return new Member(family, user, MemberRole.MEMBER, nickname, joinedAt);
 	}
 
 	public void leave(Instant leftAt) {
@@ -99,12 +95,8 @@ public class Member {
 		return role;
 	}
 
-	public String getName() {
-		return name;
-	}
-
-	public String getRelation() {
-		return relation;
+	public String getNickname() {
+		return nickname;
 	}
 
 	public MemberStatus getStatus() {

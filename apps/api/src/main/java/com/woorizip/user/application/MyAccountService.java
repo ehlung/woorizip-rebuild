@@ -31,11 +31,11 @@ public class MyAccountService {
 		MyFamily family = this.members.findActiveWithFamilyByUser(userId)
 			.map(member -> new MyFamily(member.getFamily().getId(), member.getFamily().getName()))
 			.orElse(null);
-		return new MyAccount(user.getId(), user.getName(), user.getScreenSize(), family);
+		return new MyAccount(user.getId(), user.getNickname(), user.getScreenSize(), family);
 	}
 
 	/** {@code family}는 아직 가족에 속하지 않았으면 null이다. */
-	public record MyAccount(long userId, String name, ScreenSize screenSize, MyFamily family) {
+	public record MyAccount(long userId, String nickname, ScreenSize screenSize, MyFamily family) {
 	}
 
 	public record MyFamily(long familyId, String name) {

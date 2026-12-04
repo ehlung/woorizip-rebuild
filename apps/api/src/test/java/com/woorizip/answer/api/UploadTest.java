@@ -67,7 +67,7 @@ class UploadTest {
 	@Test
 	void A02_세션을_받아_올리고_완료하면_답변이_분석_중으로_저장되고_작업이_대기한다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		assertThat(session.retake()).isFalse();
@@ -96,9 +96,9 @@ class UploadTest {
 	@Test
 	void A07_로그인하지_않았거나_가족이_아니면_세션을_받을_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String neighbor = this.api.newUser("이웃");
-		this.api.createFamily(neighbor, "옆집", "아빠");
+		this.api.createFamily(neighbor, "옆집");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(session, "video/mp4");
 
@@ -116,10 +116,10 @@ class UploadTest {
 	@Test
 	void 같은_가족의_다른_구성원은_내_세션으로_완료를_알릴_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.newUser("아빠");
 		this.api.post(dad, "/family-invites/accept", "{\"inviteCode\":\"" + this.api.inviteCodeOf(mom, familyId)
-				+ "\",\"relation\":\"아빠\"}")
+				+ "\"}")
 			.andExpect(status().isCreated());
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(session, "video/mp4");
@@ -132,7 +132,7 @@ class UploadTest {
 	@Test
 	void 이번_주가_아닌_주차로는_세션을_받을_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 
 		this.api.post(mom, "/families/" + familyId + "/upload-sessions", "{\"weekNumber\":2}")
 			.andExpect(status().isConflict())
@@ -145,7 +145,7 @@ class UploadTest {
 	@Test
 	void 올리기_전에_완료를_알리면_거부하고_올린_뒤에_같은_세션으로_다시_알리면_받는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 
 		this.uploads.complete(mom, familyId, session.id()).andExpect(status().isConflict())
@@ -160,7 +160,7 @@ class UploadTest {
 	@Test
 	void mp4가_아닌_파일이_올라와_있으면_답변을_만들지_않는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		// 실제 S3는 업로드 조건으로 막는다(A-08). 조건을 검사하지 않는 S3Mock으로 서버의 두 번째 확인을 본다.
 		this.uploads.upload(session, "image/png");
@@ -173,7 +173,7 @@ class UploadTest {
 	@Test
 	void 완료_알림은_발급_후_1일까지_받는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session first = this.uploads.issue(mom, familyId, 1);
 		AnswerTestSupport.Session second = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(first, "video/mp4");
@@ -191,7 +191,7 @@ class UploadTest {
 	@Test
 	void A10_같은_세션으로_완료를_여러_번_알려도_답변과_분석_작업은_하나다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(session, "video/mp4");
 
@@ -207,7 +207,7 @@ class UploadTest {
 	@Test
 	void A10_같은_세션의_완료_알림이_동시에_와도_답변과_분석_작업은_하나다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(session, "video/mp4");
 
@@ -223,7 +223,7 @@ class UploadTest {
 	@Test
 	void A20_다시_찍으면_영상이_바뀌고_이전_작업은_취소되며_이전_영상은_삭제_작업이_지운다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session first = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(first, "video/mp4");
 		long answerId = ((Number) JsonPath
@@ -260,7 +260,7 @@ class UploadTest {
 	@Test
 	void A21_답변_하나에_하루_21번째_다시_찍기는_거부되고_한국_시간_0시가_지나면_다시_된다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		// 첫 답변을 올리기 전의 세션은 다시 찍기가 아니라 세지 않는다.
 		for (int i = 0; i < 21; i++) {
 			assertThat(this.uploads.issue(mom, familyId, 1).retake()).isFalse();

@@ -31,4 +31,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
 	long countByFamilyIdAndStatus(long familyId, MemberStatus status);
 
+	/** 가족의 활성 구성원 가운데 이 별명이 있는지. 같은 가족 안에서는 별명이 겹치지 않는다. */
+	boolean existsByFamilyIdAndNicknameAndStatus(long familyId, String nickname, MemberStatus status);
+
 }

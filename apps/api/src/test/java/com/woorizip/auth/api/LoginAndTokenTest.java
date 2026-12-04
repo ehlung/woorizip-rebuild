@@ -355,7 +355,7 @@ class LoginAndTokenTest {
 			.perform(MockMvcRequestBuilders.post("/families")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"name\":\"우리집\",\"relation\":\"엄마\"}"))
+				.content("{\"name\":\"우리집\"}"))
 			.andExpect(status().isCreated())
 			.andReturn()
 			.getResponse()

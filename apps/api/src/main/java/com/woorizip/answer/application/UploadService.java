@@ -24,6 +24,7 @@ import com.woorizip.infra.db.AdvisoryLocks;
 import com.woorizip.infra.storage.S3PostPolicySigner.PresignedPost;
 import com.woorizip.infra.storage.StorageDeleter;
 import com.woorizip.infra.storage.VideoStorage;
+import com.woorizip.notification.application.PushNotifications;
 import com.woorizip.question.domain.FamilyQuestion;
 import com.woorizip.question.domain.FamilyQuestionRepository;
 import com.woorizip.question.domain.QuestionSchedule;
@@ -65,6 +66,8 @@ public class UploadService {
 
 	private final ReactionRepository reactions;
 
+	private final PushNotifications notifications;
+
 	private final AdvisoryLocks locks;
 
 	private final TransactionTemplate transaction;
@@ -73,8 +76,8 @@ public class UploadService {
 
 	UploadService(UploadSessionRepository sessions, AnswerRepository answers, AnalysisJobRepository jobs,
 			FamilyQuestionRepository familyQuestions, MemberRepository members, VideoStorage storage,
-			StorageDeleter deleter, ReactionRepository reactions, AdvisoryLocks locks, TransactionTemplate transaction,
-			Clock clock) {
+			StorageDeleter deleter, ReactionRepository reactions, PushNotifications notifications, AdvisoryLocks locks,
+			TransactionTemplate transaction, Clock clock) {
 		this.sessions = sessions;
 		this.answers = answers;
 		this.jobs = jobs;
@@ -83,6 +86,7 @@ public class UploadService {
 		this.storage = storage;
 		this.deleter = deleter;
 		this.reactions = reactions;
+		this.notifications = notifications;
 		this.locks = locks;
 		this.transaction = transaction;
 		this.clock = clock;
@@ -161,6 +165,7 @@ public class UploadService {
 		if (answer == null) {
 			Member writer = this.members.getReferenceById(member.memberId());
 			answer = this.answers.save(Answer.analyzing(locked.getFamilyQuestion(), writer, videoKey, now));
+			this.notifications.answerPosted(answer, now);
 		}
 		else {
 			// 워커에 넘기거나 lease를 만료시키는 쪽과 같은 작업 행을 바꾸므로, 행을 잠가 최신 상태에서 취소한다. 답변 잠금을
@@ -176,6 +181,7 @@ public class UploadService {
 			this.deleter.schedule(VideoFiles.prefixOf(replaced), now, VideoFiles.DELETE_AGAIN_AFTER);
 			// 가족이 남긴 반응은 이전 영상에 대한 것이라 지운다. 앱은 다시 찍기 전에 이를 알린다(docs/plans/answers.md "PR 3").
 			this.reactions.deleteByAnswerId(answer.getId());
+			this.notifications.answerRetaken(answer, sessionId, now);
 		}
 		AnalysisJob job = this.jobs.save(AnalysisJob.pendingFor(answer, now));
 		answer.analyzeWith(job);

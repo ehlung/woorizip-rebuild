@@ -114,10 +114,11 @@ public class ReactionService {
 	}
 
 	/** 반응을 누른 구성원. */
-	public record Reactor(long memberId, String name, String relation) {
+	/** @param nickname 가족 안에서 보이는 별명 */
+	public record Reactor(long memberId, String nickname) {
 
 		static Reactor of(Member member) {
-			return new Reactor(member.getId(), member.getName(), member.getRelation());
+			return new Reactor(member.getId(), member.getNickname());
 		}
 
 	}

@@ -51,11 +51,11 @@ class FamilyTest {
 		String mom = this.api.newUser("엄마");
 		this.api.get(mom, "/me")
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.name").value("엄마"))
+			.andExpect(jsonPath("$.nickname").value("엄마"))
 			.andExpect(jsonPath("$.screenSize").value("MEDIUM"))
 			.andExpect(jsonPath("$.family").doesNotExist());
 
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 
 		this.api.get(mom, "/me")
 			.andExpect(jsonPath("$.family.familyId").value(familyId))
@@ -65,7 +65,7 @@ class FamilyTest {
 	@Test
 	void 가족을_만들면_방장이_되고_초대_코드가_생긴다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, " 우리집 ", "엄마");
+		long familyId = this.api.createFamily(mom, " 우리집 ");
 
 		this.api.get(mom, "/families/" + familyId)
 			.andExpect(status().isOk())
@@ -75,17 +75,16 @@ class FamilyTest {
 		this.api.get(mom, "/families/" + familyId + "/members")
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.length()").value(1))
-			.andExpect(jsonPath("$[0].name").value("엄마"))
-			.andExpect(jsonPath("$[0].relation").value("엄마"))
+			.andExpect(jsonPath("$[0].nickname").value("엄마"))
 			.andExpect(jsonPath("$[0].role").value("OWNER"));
 	}
 
 	@Test
 	void 이미_가족이_있으면_가족을_또_만들_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		this.api.createFamily(mom, "우리집", "엄마");
+		this.api.createFamily(mom, "우리집");
 
-		this.api.post(mom, "/families", "{\"name\":\"큰집\",\"relation\":\"엄마\"}")
+		this.api.post(mom, "/families", "{\"name\":\"큰집\"}")
 			.andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("ALREADY_IN_FAMILY"));
 	}
@@ -97,7 +96,7 @@ class FamilyTest {
 		List<CompletableFuture<Integer>> requests = List.of("우리집", "큰집").stream().map(name -> CompletableFuture.supplyAsync(() -> {
 			try {
 				start.await();
-				return this.api.post(mom, "/families", "{\"name\":\"" + name + "\",\"relation\":\"엄마\"}")
+				return this.api.post(mom, "/families", "{\"name\":\"" + name + "\"}")
 					.andReturn()
 					.getResponse()
 					.getStatus();
@@ -112,21 +111,21 @@ class FamilyTest {
 	}
 
 	@Test
-	void 가족_이름과_호칭은_비어_있거나_20자를_넘으면_안_된다() throws Exception {
+	void 가족_이름은_비어_있거나_20자를_넘으면_안_된다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		this.api.post(mom, "/families", "{\"name\":\" \",\"relation\":\"엄마\"}")
+		this.api.post(mom, "/families", "{\"name\":\" \"}")
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-		this.api.post(mom, "/families", "{\"name\":\"우리집\",\"relation\":\"" + "가".repeat(21) + "\"}")
+		this.api.post(mom, "/families", "{\"name\":\"" + "가".repeat(21) + "\"}")
 			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors[0].field").value("relation"));
+			.andExpect(jsonPath("$.errors[0].field").value("name"));
 	}
 
 	@Test
 	void 다른_가족_구성원과_가족이_없는_사용자는_가족을_조회할_수_없고_없는_가족과_같은_404를_받는다() throws Exception {
-		long familyId = this.api.createFamily(this.api.newUser("엄마"), "우리집", "엄마");
+		long familyId = this.api.createFamily(this.api.newUser("엄마"), "우리집");
 		String outsider = this.api.newUser("이웃");
-		this.api.createFamily(outsider, "옆집", "아빠");
+		this.api.createFamily(outsider, "옆집");
 		String noFamily = this.api.newUser("손님");
 
 		for (String path : List.of("/families/" + familyId, "/families/" + familyId + "/members")) {
@@ -140,7 +139,7 @@ class FamilyTest {
 	@Test
 	void A35_가족을_나간_구성원은_그_가족의_리소스에_접근할_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		this.tx.executeWithoutResult(status -> {
 			Member member = this.members.findActiveByFamily(familyId).getFirst();
 			member.leave(this.clock.instant().plus(Duration.ofMinutes(1)));

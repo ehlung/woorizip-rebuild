@@ -59,7 +59,7 @@ class WeeklyQuestionTest {
 	@Test
 	void 가족을_만들면_1주차_질문이_바로_배정된다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 
 		this.api.get(mom, "/families/" + familyId + "/questions/current")
 			.andExpect(status().isOk())
@@ -72,7 +72,7 @@ class WeeklyQuestionTest {
 	void 다음_월요일_오전_6시가_되어야_2주차가_배정되고_목록은_최근_주차부터다() throws Exception {
 		moveTo(DayOfWeek.WEDNESDAY, LocalTime.of(10, 0));
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 
 		moveTo(DayOfWeek.MONDAY, LocalTime.of(5, 59));
 		assignAllDue();
@@ -93,9 +93,9 @@ class WeeklyQuestionTest {
 	void 일요일에_만들_때_방장이_그다음_월요일을_고르면_1주차를_한_주_더_둔다() throws Exception {
 		moveTo(DayOfWeek.SUNDAY, LocalTime.of(10, 0));
 		String mom = this.api.newUser("엄마");
-		long longFirstWeek = this.api.createFamily(mom, "우리집", "엄마", "FOLLOWING_MONDAY");
+		long longFirstWeek = this.api.createFamily(mom, "우리집", "FOLLOWING_MONDAY");
 		String dad = this.api.newUser("아빠");
-		long nextMonday = this.api.createFamily(dad, "옆집", "아빠");
+		long nextMonday = this.api.createFamily(dad, "옆집");
 
 		moveTo(DayOfWeek.MONDAY, LocalTime.of(6, 0));
 		assignAllDue();
@@ -113,7 +113,7 @@ class WeeklyQuestionTest {
 	void 배정을_여러_서버가_동시에_돌려도_한_주에_질문은_하나다() throws Exception {
 		moveTo(DayOfWeek.WEDNESDAY, LocalTime.of(10, 0));
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		moveTo(DayOfWeek.MONDAY, LocalTime.of(6, 0));
 
 		CountDownLatch start = new CountDownLatch(1);
@@ -143,7 +143,7 @@ class WeeklyQuestionTest {
 	void 질문_52개를_다_쓰면_더_배정하지_않는다() throws Exception {
 		moveTo(DayOfWeek.WEDNESDAY, LocalTime.of(10, 0));
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		moveTo(DayOfWeek.MONDAY, LocalTime.of(6, 0));
 		for (int week = 2; week <= 52; week++) {
 			assignAllDue();
