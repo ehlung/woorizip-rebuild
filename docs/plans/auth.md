@@ -27,7 +27,7 @@
 | 3 | 로그인과 토큰: refresh token 발급, 로그인, 재발급(rotation, 재사용 감지), 로그아웃, 로그인 실패 제한 | A-37, 38, 40~42, 44, 47, 48, 89, 90 통과 | 완료 ([#16](https://github.com/ehlung/woorizip-rebuild/pull/16), 2026-11-27) |
 | 4 | 비밀번호 재설정, 가입의 코드 확인 응답으로 가입 여부가 드러나던 것 수정 | A-39, A-46, A-87 통과 | 완료 ([#17](https://github.com/ehlung/woorizip-rebuild/pull/17), 2026-11-28) |
 
-A-43(탈퇴한 사용자 차단)은 회원 탈퇴를, A-45(앱의 동시 401 처리)는 앱 화면을 만들 때 확인한다.
+A-43(탈퇴한 사용자 차단)은 회원 탈퇴 작업에서 확인했다([plans/account-deletion.md](account-deletion.md), 2026-12-04). A-45(앱의 동시 401 처리)는 앱 화면을 만들 때 확인한다.
 
 새로 만들 표(제안): `email_codes`(가입·재설정 코드 해시, 만료, 틀린 횟수), `signup_tickets`(가입 확인 값 해시), `refresh_tokens`(해시, 기기, 마지막 사용, 폐기), `mail_jobs`, `user_consents`(종류, 약관 버전, 시각)
 

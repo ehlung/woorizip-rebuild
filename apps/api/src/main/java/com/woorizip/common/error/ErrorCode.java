@@ -32,6 +32,7 @@ public enum ErrorCode {
 	LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않습니다."),
 	LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인에 여러 번 실패했습니다. 잠시 뒤에 다시 시도해 주세요."),
 	PASSWORD_RESET_REQUIRED(HttpStatus.FORBIDDEN, "로그인에 너무 많이 실패했습니다. 비밀번호를 재설정해 주세요."),
+	PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "비밀번호가 맞지 않습니다."),
 	REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해 주세요."),
 	QUESTION_NOT_CURRENT(HttpStatus.CONFLICT, "이번 주 질문이 바뀌었습니다. 새 질문을 확인해 주세요."),
 	RETAKE_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "오늘은 더 다시 찍을 수 없습니다. 내일 다시 해 주세요."),

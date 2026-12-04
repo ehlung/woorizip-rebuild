@@ -40,4 +40,9 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
 
 	List<PushDevice> findByMemberIdIn(Collection<Long> memberIds);
 
+	/** 회원 탈퇴 때 구성원의 기기를 모두 지운다. 그 기기의 알림도 함께 지워진다(외래 키 ON DELETE CASCADE). */
+	@Modifying
+	@Query(value = "DELETE FROM push_devices WHERE member_id = :memberId", nativeQuery = true)
+	int deleteByMemberId(@Param("memberId") long memberId);
+
 }

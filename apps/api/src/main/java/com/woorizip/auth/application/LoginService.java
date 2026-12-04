@@ -62,6 +62,31 @@ public class LoginService {
 	@Transactional(noRollbackFor = ApiException.class)
 	public SessionTokens.Tokens login(String rawEmail, String password) {
 		String email = Emails.normalize(rawEmail);
+		Optional<UserIdentity> identity = this.identities.findByProviderAndSubject(IdentityProvider.EMAIL, email);
+		checkPassword(email, identity, password, ErrorCode.LOGIN_FAILED);
+		return this.sessions.startSession(identity.get().getUser());
+	}
+
+	/**
+	 * 로그인한 사용자의 비밀번호를 다시 확인한다(회원 탈퇴, docs/plans/account-deletion.md). 남은 access token을 가진
+	 * 사람이 비밀번호를 끝없이 맞혀 볼 수 없게, 틀린 횟수는 로그인과 같은 이메일 연속 실패 횟수에 더하고 잠금도 같이
+	 * 받는다. 틀리면 400 {@code PASSWORD_INCORRECT}다. 401은 앱이 토큰 만료로 처리하므로 쓰지 않는다.
+	 *
+	 * <p>0단계의 로그인 수단은 이메일뿐이다. 계정이 없으면(이미 탈퇴함) 401이다. 1단계의 소셜 로그인 사용자는
+	 * 비밀번호가 없으므로 확인 방법을 그때 정한다.
+	 */
+	@Transactional(noRollbackFor = ApiException.class)
+	public void confirmPassword(long userId, String password) {
+		UserIdentity identity = this.identities.findByUserIdAndProvider(userId, IdentityProvider.EMAIL)
+			.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+		checkPassword(identity.getSubject(), Optional.of(identity), password, ErrorCode.PASSWORD_INCORRECT);
+	}
+
+	/**
+	 * 잠금과 재설정 요구를 먼저 보고 비밀번호를 비교한다. 틀리면 실패 횟수를 더하고 {@code mismatch}로 거부하고, 맞으면
+	 * 실패 기록을 지운다.
+	 */
+	private void checkPassword(String email, Optional<UserIdentity> identity, String password, ErrorCode mismatch) {
 		// 같은 이메일로 동시에 시도해도 실패 횟수와 잠금이 빠지지 않게 한 번에 하나씩 처리한다.
 		this.locks.lockForTransaction("login-email:" + email);
 		Instant now = this.clock.instant();
@@ -72,16 +97,14 @@ public class LoginService {
 		if (failure.isPresent() && failure.get().isLocked(now)) {
 			throw ApiException.retryAfter(ErrorCode.LOGIN_LOCKED, failure.get().remainingLock(now));
 		}
-		Optional<UserIdentity> identity = this.identities.findByProviderAndSubject(IdentityProvider.EMAIL, email);
 		if (!passwordMatches(identity, password)) {
 			LoginFailure record = failure.orElseGet(() -> new LoginFailure(email));
 			record.recordFailure(now);
 			this.failures.save(record);
 			logLock(record, now);
-			throw new ApiException(ErrorCode.LOGIN_FAILED);
+			throw new ApiException(mismatch);
 		}
 		failure.ifPresent(this.failures::delete);
-		return this.sessions.startSession(identity.get().getUser());
 	}
 
 	/** 잠금이 얼마나 자주 걸리는지 보려고 남긴다(OWASP 인증 치트시트). 이메일은 개인정보라 남기지 않는다. */

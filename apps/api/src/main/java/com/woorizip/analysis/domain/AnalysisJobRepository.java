@@ -56,4 +56,10 @@ public interface AnalysisJobRepository extends JpaRepository<AnalysisJob, Long> 
 
 	}
 
+	/** 회원 탈퇴 때 구성원의 답변에 딸린 작업을 모두 지운다. 처리 중인 워커의 결과는 작업이 없어 받지 않는다. */
+	@Modifying
+	@Query(value = "DELETE FROM analysis_jobs WHERE answer_id IN (SELECT id FROM answers WHERE member_id = :memberId)",
+			nativeQuery = true)
+	int deleteOfMemberAnswers(@Param("memberId") long memberId);
+
 }

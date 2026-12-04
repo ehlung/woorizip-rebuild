@@ -88,7 +88,16 @@ public class PushNotifications {
 	/** 답변을 지우면 그 답변의 아직 보내지 않은 알림을 지운다. 지운 답변을 여는 알림이 가지 않게 한다. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void answerDeleted(long answerId) {
-		this.deliveries.deletePendingByCausePrefix("answer:" + answerId + ":");
+		this.deliveries.deletePendingByCausePrefix(answerCausePrefix(answerId));
+	}
+
+	/**
+	 * 회원 탈퇴 때 그 답변에 관한 알림을 보낸 것까지 지운다. 알림 문구에 작성자의 별명이 들어 있다
+	 * (docs/plans/account-deletion.md).
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void answerErased(long answerId) {
+		this.deliveries.deleteByCausePrefix(answerCausePrefix(answerId));
 	}
 
 	private PushNotice answerNotice(Answer answer, String cause, String title, String body) {
@@ -98,7 +107,11 @@ public class PushNotifications {
 	}
 
 	private static String causeOf(Answer answer, String cause) {
-		return "answer:" + answer.getId() + ":" + cause;
+		return answerCausePrefix(answer.getId()) + cause;
+	}
+
+	private static String answerCausePrefix(long answerId) {
+		return "answer:" + answerId + ":";
 	}
 
 	private static String questionText(Answer answer) {

@@ -21,4 +21,9 @@ public interface PasswordResetTicketRepository extends JpaRepository<PasswordRes
 	@Query("UPDATE PasswordResetTicket t SET t.usedAt = :now WHERE t.email = :email AND t.usedAt IS NULL")
 	int invalidateUnused(@Param("email") String email, @Param("now") Instant now);
 
+	/** 회원 탈퇴 때 그 이메일의 재설정 확인 값을 지운다. */
+	@Modifying
+	@Query("DELETE FROM PasswordResetTicket t WHERE t.email = :email")
+	int deleteByEmail(@Param("email") String email);
+
 }

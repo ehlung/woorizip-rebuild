@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,5 +30,10 @@ public interface MailJobRepository extends JpaRepository<MailJob, Long> {
 	long countByRecipientAndKindInAndCreatedAtAfter(String recipient, Collection<MailKind> kinds, Instant after);
 
 	List<MailJob> findByRecipientOrderByIdAsc(String recipient);
+
+	/** 회원 탈퇴 때 그 이메일로 보낸(보낼) 메일 기록을 지운다. */
+	@Modifying
+	@Query("DELETE FROM MailJob j WHERE j.recipient = :recipient")
+	int deleteByRecipient(@Param("recipient") String recipient);
 
 }

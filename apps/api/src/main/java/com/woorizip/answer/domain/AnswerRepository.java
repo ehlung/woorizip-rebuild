@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -59,5 +60,34 @@ public interface AnswerRepository extends JpaRepository<Answer, Long> {
 		long getMyAnswerCount();
 
 	}
+
+	/** 이 구성원의 답변 수(탈퇴 확인 화면 M-09). */
+	long countByMemberId(long memberId);
+
+	/** 이 구성원이 답변한 주차 질문, ID 순서대로. 탈퇴할 때 답변 잠금을 같은 순서로 잡는다. */
+	@Query("SELECT a.familyQuestion.id FROM Answer a WHERE a.member.id = :memberId ORDER BY a.familyQuestion.id")
+	List<Long> findQuestionIdsOfMember(@Param("memberId") long memberId);
+
+	/** 이 구성원의 답변 ID와 지금 영상의 키. */
+	@Query("SELECT a.id AS id, a.videoKey AS videoKey FROM Answer a WHERE a.member.id = :memberId")
+	List<MemberAnswer> findVideosOfMember(@Param("memberId") long memberId);
+
+	interface MemberAnswer {
+
+		long getId();
+
+		String getVideoKey();
+
+	}
+
+	/** 답변과 작업이 서로를 가리키므로, 작업을 지우기 전에 답변이 작업을 가리키지 않게 한다. */
+	@Modifying
+	@Query(value = "UPDATE answers SET current_job_id = NULL WHERE member_id = :memberId", nativeQuery = true)
+	int detachJobsOfMember(@Param("memberId") long memberId);
+
+	/** 회원 탈퇴 때 구성원의 답변을 모두 지운다. 답변을 가리키는 작업, 세션, 반응을 지운 뒤에 부른다. */
+	@Modifying
+	@Query("DELETE FROM Answer a WHERE a.member.id = :memberId")
+	int deleteByMemberId(@Param("memberId") long memberId);
 
 }

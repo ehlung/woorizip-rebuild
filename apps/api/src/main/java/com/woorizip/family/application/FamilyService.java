@@ -60,7 +60,7 @@ public class FamilyService {
 	 */
 	@Transactional
 	public FamilyInfo create(long userId, String name, FirstQuestionWeek firstQuestionWeek) {
-		this.locks.lockForTransaction("family-membership:" + userId);
+		this.locks.lockForTransaction(Member.membershipLockName(userId));
 		if (this.members.findActiveWithFamilyByUser(userId).isPresent()) {
 			throw new ApiException(ErrorCode.ALREADY_IN_FAMILY);
 		}

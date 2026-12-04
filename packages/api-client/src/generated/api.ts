@@ -123,6 +123,7 @@ export const ApiProblemCode = {
   LOGIN_FAILED: 'LOGIN_FAILED',
   LOGIN_LOCKED: 'LOGIN_LOCKED',
   PASSWORD_RESET_REQUIRED: 'PASSWORD_RESET_REQUIRED',
+  PASSWORD_INCORRECT: 'PASSWORD_INCORRECT',
   REFRESH_TOKEN_INVALID: 'REFRESH_TOKEN_INVALID',
   QUESTION_NOT_CURRENT: 'QUESTION_NOT_CURRENT',
   RETAKE_LIMIT_EXCEEDED: 'RETAKE_LIMIT_EXCEEDED',
@@ -181,6 +182,16 @@ export interface CreateFamilyRequest {
      * @maxLength 20
      */
   name: string;
+}
+
+export interface DeleteAccountRequest {
+  password: string;
+}
+
+export interface DeletionPreview {
+  answerCount?: number;
+  deletesFamily?: boolean;
+  nextOwnerNickname?: string;
 }
 
 export interface EditRequest {
@@ -1525,5 +1536,85 @@ export const me = async ( options?: Parameters<typeof apiFetch>[1]): Promise<meR
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type previewAccountDeletionResponse200 = {
+  data: DeletionPreview
+  status: 200
+}
+
+export type previewAccountDeletionResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type previewAccountDeletionResponseSuccess = (previewAccountDeletionResponse200) & {
+  headers: Headers;
+};
+export type previewAccountDeletionResponseError = (previewAccountDeletionResponseDefault) & {
+  headers: Headers;
+};
+
+export type previewAccountDeletionResponse = (previewAccountDeletionResponseSuccess | previewAccountDeletionResponseError)
+
+export const getPreviewAccountDeletionUrl = () => {
+
+
+
+
+  return `/me/account-deletion`
+}
+
+export const previewAccountDeletion = async ( options?: Parameters<typeof apiFetch>[1]): Promise<previewAccountDeletionResponse> => {
+
+  return apiFetch<previewAccountDeletionResponse>(getPreviewAccountDeletionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type deleteAccountResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteAccountResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 204>
+}
+
+export type deleteAccountResponseSuccess = (deleteAccountResponse204) & {
+  headers: Headers;
+};
+export type deleteAccountResponseError = (deleteAccountResponseDefault) & {
+  headers: Headers;
+};
+
+export type deleteAccountResponse = (deleteAccountResponseSuccess | deleteAccountResponseError)
+
+export const getDeleteAccountUrl = () => {
+
+
+
+
+  return `/me/account-deletion`
+}
+
+export const deleteAccount = async (deleteAccountRequest: DeleteAccountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<deleteAccountResponse> => {
+
+  return apiFetch<deleteAccountResponse>(getDeleteAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(deleteAccountRequest)
   }
 );}

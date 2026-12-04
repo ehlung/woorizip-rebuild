@@ -42,4 +42,12 @@ public interface ReactionRepository extends JpaRepository<Reaction, Long> {
 
 	}
 
+	/** 회원 탈퇴 때 구성원이 남긴 반응과 구성원의 답변에 달린 반응을 모두 지운다. */
+	@Modifying
+	@Query(value = """
+			DELETE FROM reactions
+			WHERE member_id = :memberId OR answer_id IN (SELECT id FROM answers WHERE member_id = :memberId)
+			""", nativeQuery = true)
+	int deleteOfMember(@Param("memberId") long memberId);
+
 }

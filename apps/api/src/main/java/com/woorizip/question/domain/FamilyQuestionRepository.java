@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,5 +26,10 @@ public interface FamilyQuestionRepository extends JpaRepository<FamilyQuestion, 
 	/** 지금까지 배정된 질문, 최근 주차부터. */
 	@EntityGraph(attributePaths = "question")
 	List<FamilyQuestion> findByFamilyIdOrderByWeekNumberDesc(long familyId);
+
+	/** 가족 공간을 지울 때 배정한 질문을 모두 지운다. */
+	@Modifying
+	@Query("DELETE FROM FamilyQuestion fq WHERE fq.family.id = :familyId")
+	int deleteByFamilyId(@Param("familyId") long familyId);
 
 }
