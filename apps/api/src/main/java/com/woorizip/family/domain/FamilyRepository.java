@@ -7,6 +7,7 @@ import java.util.Optional;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -31,5 +32,15 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
 			LIMIT :limit
 			FOR UPDATE SKIP LOCKED""", nativeQuery = true)
 	List<Family> lockDueForQuestion(@Param("now") Instant now, @Param("limit") int limit);
+
+	/** 가족 행을 잠그고 읽는다. 회원 탈퇴의 방장 넘기기와 가족 공간 삭제를 참여, 다른 구성원의 탈퇴와 하나씩 처리한다. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT f FROM Family f WHERE f.id = :id")
+	Optional<Family> lockById(@Param("id") long id);
+
+	/** 마지막 구성원이 탈퇴하면 가족 행을 지운다. 가족을 가리키는 행을 모두 지운 뒤에 부른다. */
+	@Modifying
+	@Query("DELETE FROM Family f WHERE f.id = :id")
+	int deleteFamily(@Param("id") long id);
 
 }

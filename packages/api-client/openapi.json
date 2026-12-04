@@ -1089,6 +1089,63 @@
         },
         "tags" : [ "my-account-controller" ]
       }
+    },
+    "/me/account-deletion" : {
+      "get" : {
+        "operationId" : "previewAccountDeletion",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeletionPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "account-deletion-controller" ]
+      },
+      "post" : {
+        "operationId" : "deleteAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "account-deletion-controller" ]
+      }
     }
   },
   "components" : {
@@ -1220,7 +1277,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "enum" : [ "BAD_REQUEST", "VALIDATION_FAILED", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "TOO_MANY_REQUESTS", "EMAIL_CODE_INVALID", "EMAIL_CODE_EXPIRED", "SIGNUP_TOKEN_INVALID", "EMAIL_ALREADY_REGISTERED", "PASSWORD_RESET_TOKEN_INVALID", "ALREADY_IN_FAMILY", "FAMILY_FULL", "NICKNAME_TAKEN", "INVITE_CODE_INVALID", "INVITE_CODE_LOCKED", "LOGIN_FAILED", "LOGIN_LOCKED", "PASSWORD_RESET_REQUIRED", "REFRESH_TOKEN_INVALID", "QUESTION_NOT_CURRENT", "RETAKE_LIMIT_EXCEEDED", "UPLOAD_NOT_COMPLETED", "UPLOAD_INVALID", "UPLOAD_SESSION_EXPIRED", "ANALYSIS_RESULT_REJECTED", "INTERNAL_ERROR" ]
+            "enum" : [ "BAD_REQUEST", "VALIDATION_FAILED", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "TOO_MANY_REQUESTS", "EMAIL_CODE_INVALID", "EMAIL_CODE_EXPIRED", "SIGNUP_TOKEN_INVALID", "EMAIL_ALREADY_REGISTERED", "PASSWORD_RESET_TOKEN_INVALID", "ALREADY_IN_FAMILY", "FAMILY_FULL", "NICKNAME_TAKEN", "INVITE_CODE_INVALID", "INVITE_CODE_LOCKED", "LOGIN_FAILED", "LOGIN_LOCKED", "PASSWORD_RESET_REQUIRED", "PASSWORD_INCORRECT", "REFRESH_TOKEN_INVALID", "QUESTION_NOT_CURRENT", "RETAKE_LIMIT_EXCEEDED", "UPLOAD_NOT_COMPLETED", "UPLOAD_INVALID", "UPLOAD_SESSION_EXPIRED", "ANALYSIS_RESULT_REJECTED", "INTERNAL_ERROR" ]
           },
           "detail" : {
             "type" : "string"
@@ -1313,6 +1370,30 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "DeleteAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "password" ]
+      },
+      "DeletionPreview" : {
+        "type" : "object",
+        "properties" : {
+          "answerCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "deletesFamily" : {
+            "type" : "boolean"
+          },
+          "nextOwnerNickname" : {
+            "type" : "string"
+          }
+        }
       },
       "EditRequest" : {
         "type" : "object",

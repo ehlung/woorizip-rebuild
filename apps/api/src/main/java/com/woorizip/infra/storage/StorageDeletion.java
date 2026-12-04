@@ -19,11 +19,11 @@ import jakarta.persistence.Table;
 public class StorageDeletion {
 
 	/**
-	 * 지울 수 있는 경로 모양. 영상 하나의 폴더이거나, V9 전에 만든 로컬 답변의 영상 키 하나다. 빈 경로나 다른 모양으로
-	 * 버킷 전체를 지우지 않도록 DB 제약(V9)과 같은 모양만 받는다.
+	 * 지울 수 있는 경로 모양. 영상 하나의 폴더, V9 전에 만든 로컬 답변의 영상 키 하나, 회원 탈퇴 때 지우는 업로드 파일
+	 * 키 하나다. 빈 경로나 다른 모양으로 버킷 전체를 지우지 않도록 DB 제약(V14)과 같은 모양만 받는다.
 	 */
-	static final Pattern ALLOWED_PREFIX = Pattern
-		.compile("^families/[0-9]+/videos/[0-9a-f-]{36}/$|^videos/[0-9]+/[0-9a-f-]{36}\\.mp4$");
+	static final Pattern ALLOWED_PREFIX = Pattern.compile("^families/[0-9]+/videos/[0-9a-f-]{36}/$"
+			+ "|^videos/[0-9]+/[0-9a-f-]{36}\\.mp4$|^uploads/[0-9]+/[0-9a-f-]{36}\\.mp4$");
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

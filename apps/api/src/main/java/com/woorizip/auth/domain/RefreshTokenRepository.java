@@ -30,4 +30,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
 
 	List<RefreshToken> findByUserIdOrderByIdAsc(Long userId);
 
+	/** 회원 탈퇴 때 사용자의 refresh token을 폐기한 것까지 모두 지운다. */
+	@Modifying
+	@Query("DELETE FROM RefreshToken t WHERE t.user.id = :userId")
+	int deleteByUserId(@Param("userId") long userId);
+
 }

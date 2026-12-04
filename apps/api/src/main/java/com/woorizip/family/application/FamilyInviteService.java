@@ -65,6 +65,8 @@ public class FamilyInviteService {
 	/** 들어갈 가족을 확인한다(화면 A-08). 틀린 입력 기록은 실패 응답을 보내도 남아야 하므로 이 예외로는 롤백하지 않는다. */
 	@Transactional(noRollbackFor = ApiException.class)
 	public InvitePreview lookup(long userId, String rawCode) {
+		// 탈퇴한 사용자의 남은 access token이면 틀린 입력을 기록하기 전에 거부한다(docs/plans/account-deletion.md).
+		String myNickname = existingUser(userId).getNickname();
 		String code = checkedCode(userId, rawCode);
 		Family family = this.families.findByInviteCode(code).orElseThrow(() -> wrongCode(userId));
 		List<Member> active = this.members.findActiveByFamily(family.getId());
@@ -73,7 +75,6 @@ public class FamilyInviteService {
 			.map(Member::getNickname)
 			.findFirst()
 			.orElse(null);
-		String myNickname = this.users.findById(userId).map(User::getNickname).orElse(null);
 		boolean myNicknameTaken = active.stream().anyMatch(member -> member.getNickname().equals(myNickname));
 		return new InvitePreview(family.getName(), ownerNickname, active.size(), myNicknameTaken);
 	}
@@ -84,8 +85,14 @@ public class FamilyInviteService {
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
 	public FamilyInfo accept(long userId, String rawCode, String requestedNickname) {
+		// 탈퇴한 사용자의 남은 access token이면 틀린 입력을 기록하기 전에 거부한다. 엔티티를 읽지 않고 확인해, 잠금을
+		// 기다리는 사이 탈퇴가 끝났을 때 아래에서 계정을 DB에서 다시 읽게 한다.
+		if (!this.users.existsById(userId)) {
+			throw new ApiException(ErrorCode.UNAUTHORIZED);
+		}
 		String code = checkedCode(userId, rawCode);
-		this.locks.lockForTransaction("family-membership:" + userId);
+		this.locks.lockForTransaction(Member.membershipLockName(userId));
+		User user = existingUser(userId);
 		if (this.members.findActiveWithFamilyByUser(userId).isPresent()) {
 			throw new ApiException(ErrorCode.ALREADY_IN_FAMILY);
 		}
@@ -93,7 +100,6 @@ public class FamilyInviteService {
 		if (this.members.countByFamilyIdAndStatus(family.getId(), MemberStatus.ACTIVE) >= MAX_MEMBERS) {
 			throw new ApiException(ErrorCode.FAMILY_FULL);
 		}
-		User user = this.users.findById(userId).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
 		String nickname = (requestedNickname != null && !requestedNickname.isBlank()) ? requestedNickname.strip()
 				: user.getNickname();
 		// 가족 행을 잠근 뒤라, 같은 별명으로 동시에 들어와도 한 사람만 들어간다(유니크 제약 V13도 막는다).
@@ -102,6 +108,11 @@ public class FamilyInviteService {
 		}
 		this.members.save(Member.member(family, user, nickname, this.clock.instant()));
 		return FamilyInfo.from(family);
+	}
+
+	/** 계정이 없으면(탈퇴함) 401이다. 앱은 토큰을 다시 받으려다 로그인 화면으로 간다. */
+	private User existingUser(long userId) {
+		return this.users.findById(userId).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
 	}
 
 	/**

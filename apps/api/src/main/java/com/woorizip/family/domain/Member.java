@@ -74,6 +74,13 @@ public class Member {
 		return new Member(family, user, MemberRole.MEMBER, nickname, joinedAt);
 	}
 
+	/**
+	 * 사용자의 가족 소속을 바꾸는 요청(가족 만들기, 초대 코드로 참여, 회원 탈퇴)이 하나씩 처리되도록 잡는 잠금의 이름.
+	 */
+	public static String membershipLockName(long userId) {
+		return "family-membership:" + userId;
+	}
+
 	public void leave(Instant leftAt) {
 		this.status = MemberStatus.LEFT;
 		this.leftAt = leftAt;

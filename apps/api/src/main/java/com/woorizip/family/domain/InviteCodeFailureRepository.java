@@ -18,4 +18,9 @@ public interface InviteCodeFailureRepository extends JpaRepository<InviteCodeFai
 	@Query("DELETE FROM InviteCodeFailure f WHERE f.userId = :userId AND f.createdAt <= :before")
 	int deleteOlderThan(@Param("userId") long userId, @Param("before") Instant before);
 
+	/** 회원 탈퇴 때 사용자의 틀린 초대 코드 기록을 지운다. */
+	@Modifying
+	@Query("DELETE FROM InviteCodeFailure f WHERE f.userId = :userId")
+	int deleteByUserId(@Param("userId") long userId);
+
 }

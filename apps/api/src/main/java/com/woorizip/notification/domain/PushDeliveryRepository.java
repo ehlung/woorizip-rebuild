@@ -57,4 +57,9 @@ public interface PushDeliveryRepository extends JpaRepository<PushDelivery, Long
 			+ "AND d.finishedAt <= :before")
 	int deleteFinishedBefore(@Param("before") Instant before);
 
+	/** 원인 키가 {@code causePrefix}로 시작하는 알림을 보낸 것까지 모두 지운다. */
+	@Modifying
+	@Query(value = "DELETE FROM push_deliveries WHERE starts_with(cause_key, :causePrefix)", nativeQuery = true)
+	int deleteByCausePrefix(@Param("causePrefix") String causePrefix);
+
 }
