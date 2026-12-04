@@ -49,6 +49,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -157,6 +158,20 @@ class LoginAndTokenTest {
 
 		refresh(second).andExpect(status().isUnauthorized());
 		refresh(otherDevice).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 재사용을_감지해_모두_폐기하면_그_사용자의_알림_기기도_지운다() throws Exception {
+		String email = newUser();
+		String body = loginBody(email);
+		String pushToken = registerPushDevice(JsonPath.read(body, "$.accessToken"));
+		String first = refreshTokenOf(body);
+		refreshTokenOf(refreshBody(first));
+		this.clock.advance(Duration.ofSeconds(30));
+
+		refresh(first).andExpect(status().isUnauthorized());
+
+		assertThat(pushDevicesWith(pushToken)).isZero();
 	}
 
 	@Test
@@ -332,6 +347,33 @@ class LoginAndTokenTest {
 	@Test
 	void BCrypt_한도를_넘는_비밀번호로_로그인해도_서버_오류가_나지_않는다() throws Exception {
 		login(newUser(), "가".repeat(25)).andExpect(status().isUnauthorized());
+	}
+
+	/** 이 사용자로 가족을 만들고 알림을 받을 기기를 등록한다. 등록한 기기 토큰을 돌려준다. */
+	private String registerPushDevice(String accessToken) throws Exception {
+		String family = this.mvc
+			.perform(MockMvcRequestBuilders.post("/families")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"우리집\",\"relation\":\"엄마\"}"))
+			.andExpect(status().isCreated())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		long familyId = ((Number) JsonPath.read(family, "$.familyId")).longValue();
+		String token = "ExponentPushToken[" + UUID.randomUUID().toString().replace("-", "") + "]";
+		this.mvc
+			.perform(MockMvcRequestBuilders.post("/families/" + familyId + "/push-devices")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"token\":\"" + token + "\"}"))
+			.andExpect(status().isNoContent());
+		assertThat(pushDevicesWith(token)).isEqualTo(1);
+		return token;
+	}
+
+	private long pushDevicesWith(String token) {
+		return this.jdbc.queryForObject("SELECT COUNT(*) FROM push_devices WHERE token = ?", Long.class, token);
 	}
 
 	private String newUser() {

@@ -31,7 +31,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -83,6 +85,9 @@ class PasswordResetTest {
 	@Autowired
 	TransactionTemplate tx;
 
+	@Autowired
+	JdbcTemplate jdbc;
+
 	@Test
 	void A87_가짜_발송으로_코드를_받아_비밀번호를_바꾸면_새_비밀번호로만_로그인된다() throws Exception {
 		String email = newUser();
@@ -109,6 +114,17 @@ class PasswordResetTest {
 
 		refresh(phone).andExpect(status().isUnauthorized());
 		refresh(tablet).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 비밀번호를_재설정하면_그_사용자의_알림_기기도_지운다() throws Exception {
+		String email = newUser();
+		String pushToken = registerPushDevice(JsonPath.read(loginBody(email), "$.accessToken"));
+
+		requestCode(email);
+		reset(resetTokenFor(email, codeSentTo(email)), NEW_PASSWORD).andExpect(status().isNoContent());
+
+		assertThat(pushDevicesWith(pushToken)).isZero();
 	}
 
 	@Test
@@ -242,6 +258,33 @@ class PasswordResetTest {
 			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 			.andExpect(jsonPath("$.errors[0].field").value("newPassword"));
 		reset(resetToken, NEW_PASSWORD).andExpect(status().isNoContent());
+	}
+
+	/** 이 사용자로 가족을 만들고 알림을 받을 기기를 등록한다. 등록한 기기 토큰을 돌려준다. */
+	private String registerPushDevice(String accessToken) throws Exception {
+		String family = this.mvc
+			.perform(MockMvcRequestBuilders.post("/families")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"우리집\",\"relation\":\"엄마\"}"))
+			.andExpect(status().isCreated())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		long familyId = ((Number) JsonPath.read(family, "$.familyId")).longValue();
+		String token = "ExponentPushToken[" + UUID.randomUUID().toString().replace("-", "") + "]";
+		this.mvc
+			.perform(MockMvcRequestBuilders.post("/families/" + familyId + "/push-devices")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"token\":\"" + token + "\"}"))
+			.andExpect(status().isNoContent());
+		assertThat(pushDevicesWith(token)).isEqualTo(1);
+		return token;
+	}
+
+	private long pushDevicesWith(String token) {
+		return this.jdbc.queryForObject("SELECT COUNT(*) FROM push_devices WHERE token = ?", Long.class, token);
 	}
 
 	private String newUser() {

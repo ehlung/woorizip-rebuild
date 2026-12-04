@@ -303,6 +303,10 @@ export interface RefreshRequest {
   refreshToken: string;
 }
 
+export interface RegisterRequest {
+  token?: string;
+}
+
 export interface ResetPasswordRequest {
   newPassword: string;
   /** @minLength 1 */
@@ -390,6 +394,10 @@ export interface WeeklyQuestion {
   text?: string;
   weekNumber?: number;
 }
+
+export type UnregisterPushDeviceParams = {
+  token: string;
+};
 
 export type HTTPStatusCode1xx = 100 | 101 | 102 | 103;
 export type HTTPStatusCode2xx = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207;
@@ -1108,6 +1116,96 @@ export const members = async (familyId: number, options?: Parameters<typeof apiF
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type unregisterPushDeviceResponse204 = {
+  data: void
+  status: 204
+}
+
+export type unregisterPushDeviceResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 204>
+}
+
+export type unregisterPushDeviceResponseSuccess = (unregisterPushDeviceResponse204) & {
+  headers: Headers;
+};
+export type unregisterPushDeviceResponseError = (unregisterPushDeviceResponseDefault) & {
+  headers: Headers;
+};
+
+export type unregisterPushDeviceResponse = (unregisterPushDeviceResponseSuccess | unregisterPushDeviceResponseError)
+
+export const getUnregisterPushDeviceUrl = (familyId: number,
+    params: UnregisterPushDeviceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/families/${familyId}/push-devices?${stringifiedParams}` : `/families/${familyId}/push-devices`
+}
+
+export const unregisterPushDevice = async (familyId: number,
+    params: UnregisterPushDeviceParams, options?: Parameters<typeof apiFetch>[1]): Promise<unregisterPushDeviceResponse> => {
+
+  return apiFetch<unregisterPushDeviceResponse>(getUnregisterPushDeviceUrl(familyId,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type registerPushDeviceResponse204 = {
+  data: void
+  status: 204
+}
+
+export type registerPushDeviceResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 204>
+}
+
+export type registerPushDeviceResponseSuccess = (registerPushDeviceResponse204) & {
+  headers: Headers;
+};
+export type registerPushDeviceResponseError = (registerPushDeviceResponseDefault) & {
+  headers: Headers;
+};
+
+export type registerPushDeviceResponse = (registerPushDeviceResponseSuccess | registerPushDeviceResponseError)
+
+export const getRegisterPushDeviceUrl = (familyId: number,) => {
+
+
+
+
+  return `/families/${familyId}/push-devices`
+}
+
+export const registerPushDevice = async (familyId: number,
+    registerRequest: RegisterRequest, options?: Parameters<typeof apiFetch>[1]): Promise<registerPushDeviceResponse> => {
+
+  return apiFetch<registerPushDeviceResponse>(getRegisterPushDeviceUrl(familyId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(registerRequest)
   }
 );}
 

@@ -24,6 +24,7 @@ import com.woorizip.infra.db.AdvisoryLocks;
 import com.woorizip.infra.mail.Mail;
 import com.woorizip.infra.mail.MailKind;
 import com.woorizip.infra.mail.MailOutbox;
+import com.woorizip.notification.domain.PushDeviceRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,6 +64,8 @@ public class PasswordResetService {
 
 	private final RefreshTokenRepository refreshTokens;
 
+	private final PushDeviceRepository pushDevices;
+
 	private final LoginFailureRepository loginFailures;
 
 	private final MailOutbox mails;
@@ -74,13 +77,14 @@ public class PasswordResetService {
 	private final Clock clock;
 
 	PasswordResetService(EmailCodeRepository codes, PasswordResetTicketRepository tickets,
-			UserIdentityRepository identities, RefreshTokenRepository refreshTokens,
+			UserIdentityRepository identities, RefreshTokenRepository refreshTokens, PushDeviceRepository pushDevices,
 			LoginFailureRepository loginFailures, MailOutbox mails, PasswordEncoder passwordEncoder,
 			AdvisoryLocks locks, Clock clock) {
 		this.codes = codes;
 		this.tickets = tickets;
 		this.identities = identities;
 		this.refreshTokens = refreshTokens;
+		this.pushDevices = pushDevices;
 		this.loginFailures = loginFailures;
 		this.mails = mails;
 		this.passwordEncoder = passwordEncoder;
@@ -154,6 +158,8 @@ public class PasswordResetService {
 		}
 		identity.get().changePassword(passwordHash);
 		this.refreshTokens.revokeAllOfUser(identity.get().getUser().getId(), now);
+		// 로그인이 모두 끊긴 기기로 알림이 가지 않게 기기도 지운다(docs/plans/push.md).
+		this.pushDevices.deleteAllOfUser(identity.get().getUser().getId());
 		this.loginFailures.findById(email).ifPresent(this.loginFailures::delete);
 		this.mails.enqueue(MailKind.PASSWORD_CHANGED, ResetMails.changed(email), now.plus(CHANGED_MAIL_TTL));
 	}

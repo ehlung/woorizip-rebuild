@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.woorizip.notification.domain.PushDeviceRepository;
 import com.woorizip.auth.domain.RefreshToken;
 import com.woorizip.auth.domain.RefreshTokenRepository;
 import com.woorizip.common.error.ApiException;
@@ -40,11 +41,15 @@ public class SessionTokens {
 
 	private final AccessTokenIssuer accessTokens;
 
+	private final PushDeviceRepository pushDevices;
+
 	private final Clock clock;
 
-	SessionTokens(RefreshTokenRepository refreshTokens, AccessTokenIssuer accessTokens, Clock clock) {
+	SessionTokens(RefreshTokenRepository refreshTokens, AccessTokenIssuer accessTokens,
+			PushDeviceRepository pushDevices, Clock clock) {
 		this.refreshTokens = refreshTokens;
 		this.accessTokens = accessTokens;
+		this.pushDevices = pushDevices;
 		this.clock = clock;
 	}
 
@@ -70,6 +75,8 @@ public class SessionTokens {
 		if (current.isRotated() && !current.wasRotatedWithin(ROTATION_GRACE, now)) {
 			// 이미 바꾼 토큰이 다시 왔다. 훔친 쪽과 원래 사용자 중 누구인지 알 수 없어 모두 끊는다(RFC 9700).
 			this.refreshTokens.revokeAllOfUser(current.getUser().getId(), now);
+			// 로그인이 모두 끊긴 기기로 알림이 가지 않게 기기도 지운다(docs/plans/push.md).
+			this.pushDevices.deleteAllOfUser(current.getUser().getId());
 			throw invalid();
 		}
 		if (current.isExpired(now)) {
