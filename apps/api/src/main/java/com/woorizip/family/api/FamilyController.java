@@ -36,7 +36,7 @@ class FamilyController {
 	@PostMapping("/families")
 	@ResponseStatus(HttpStatus.CREATED)
 	FamilyInfo create(@Parameter(hidden = true) CurrentUser user, @Valid @RequestBody CreateFamilyRequest request) {
-		return this.families.create(user.id(), request.name(), request.relation(), request.firstQuestionWeek());
+		return this.families.create(user.id(), request.name(), request.firstQuestionWeek());
 	}
 
 	/** 가족 이름, 초대 코드, 만든 날. */
@@ -52,12 +52,10 @@ class FamilyController {
 	}
 
 	/**
-	 * 호칭은 앱이 목록(엄마, 아빠 등)과 직접 입력을 보여 주고, 서버는 글자로 받는다. {@code firstQuestionWeek}는 수요일
-	 * 0시부터 월요일 오전 6시 전(한국 시간)에 만들 때 앱이 방장에게 묻는 값이고, 비어 있으면 다음 월요일이다. 그 밖의
-	 * 시각에는 무시한다.
+	 * 방장은 가입 때의 별명으로 들어간다. {@code firstQuestionWeek}는 수요일 0시부터 월요일 오전 6시 전(한국 시간)에
+	 * 만들 때 앱이 방장에게 묻는 값이고, 비어 있으면 다음 월요일이다. 그 밖의 시각에는 무시한다.
 	 */
-	record CreateFamilyRequest(@NotBlank @Size(max = 20) String name, @NotBlank @Size(max = 20) String relation,
-			FirstQuestionWeek firstQuestionWeek) {
+	record CreateFamilyRequest(@NotBlank @Size(max = 20) String name, FirstQuestionWeek firstQuestionWeek) {
 	}
 
 }

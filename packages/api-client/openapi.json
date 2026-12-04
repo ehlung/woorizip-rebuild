@@ -1101,13 +1101,13 @@
             "maxLength" : 20,
             "minLength" : 0
           },
-          "relation" : {
+          "nickname" : {
             "type" : "string",
             "maxLength" : 20,
             "minLength" : 0
           }
         },
-        "required" : [ "inviteCode", "relation" ]
+        "required" : [ "inviteCode" ]
       },
       "AnswerCard" : {
         "type" : "object",
@@ -1220,7 +1220,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "enum" : [ "BAD_REQUEST", "VALIDATION_FAILED", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "TOO_MANY_REQUESTS", "EMAIL_CODE_INVALID", "EMAIL_CODE_EXPIRED", "SIGNUP_TOKEN_INVALID", "EMAIL_ALREADY_REGISTERED", "PASSWORD_RESET_TOKEN_INVALID", "ALREADY_IN_FAMILY", "FAMILY_FULL", "INVITE_CODE_INVALID", "INVITE_CODE_LOCKED", "LOGIN_FAILED", "LOGIN_LOCKED", "PASSWORD_RESET_REQUIRED", "REFRESH_TOKEN_INVALID", "QUESTION_NOT_CURRENT", "RETAKE_LIMIT_EXCEEDED", "UPLOAD_NOT_COMPLETED", "UPLOAD_INVALID", "UPLOAD_SESSION_EXPIRED", "ANALYSIS_RESULT_REJECTED", "INTERNAL_ERROR" ]
+            "enum" : [ "BAD_REQUEST", "VALIDATION_FAILED", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "TOO_MANY_REQUESTS", "EMAIL_CODE_INVALID", "EMAIL_CODE_EXPIRED", "SIGNUP_TOKEN_INVALID", "EMAIL_ALREADY_REGISTERED", "PASSWORD_RESET_TOKEN_INVALID", "ALREADY_IN_FAMILY", "FAMILY_FULL", "NICKNAME_TAKEN", "INVITE_CODE_INVALID", "INVITE_CODE_LOCKED", "LOGIN_FAILED", "LOGIN_LOCKED", "PASSWORD_RESET_REQUIRED", "REFRESH_TOKEN_INVALID", "QUESTION_NOT_CURRENT", "RETAKE_LIMIT_EXCEEDED", "UPLOAD_NOT_COMPLETED", "UPLOAD_INVALID", "UPLOAD_SESSION_EXPIRED", "ANALYSIS_RESULT_REJECTED", "INTERNAL_ERROR" ]
           },
           "detail" : {
             "type" : "string"
@@ -1277,10 +1277,7 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "name" : {
-            "type" : "string"
-          },
-          "relation" : {
+          "nickname" : {
             "type" : "string"
           }
         }
@@ -1313,14 +1310,9 @@
             "type" : "string",
             "maxLength" : 20,
             "minLength" : 0
-          },
-          "relation" : {
-            "type" : "string",
-            "maxLength" : 20,
-            "minLength" : 0
           }
         },
-        "required" : [ "name", "relation" ]
+        "required" : [ "name" ]
       },
       "EditRequest" : {
         "type" : "object",
@@ -1389,7 +1381,10 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "ownerName" : {
+          "myNicknameTaken" : {
+            "type" : "boolean"
+          },
+          "ownerNickname" : {
             "type" : "string"
           }
         }
@@ -1453,10 +1448,7 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "name" : {
-            "type" : "string"
-          },
-          "relation" : {
+          "nickname" : {
             "type" : "string"
           },
           "role" : {
@@ -1471,7 +1463,7 @@
           "family" : {
             "$ref" : "#/components/schemas/MyFamily"
           },
-          "name" : {
+          "nickname" : {
             "type" : "string"
           },
           "screenSize" : {
@@ -1525,10 +1517,7 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "name" : {
-            "type" : "string"
-          },
-          "relation" : {
+          "nickname" : {
             "type" : "string"
           }
         }
@@ -1575,7 +1564,7 @@
             },
             "uniqueItems" : true
           },
-          "name" : {
+          "nickname" : {
             "type" : "string",
             "maxLength" : 20,
             "minLength" : 0
@@ -1592,7 +1581,7 @@
             "minLength" : 1
           }
         },
-        "required" : [ "consents", "name", "password", "screenSize", "signupToken" ]
+        "required" : [ "consents", "nickname", "password", "screenSize", "signupToken" ]
       },
       "TokenResponse" : {
         "type" : "object",

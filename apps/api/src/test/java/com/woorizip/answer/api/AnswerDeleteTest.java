@@ -47,7 +47,7 @@ class AnswerDeleteTest {
 	@Test
 	void A69_내_답변을_지우면_바로_보이지_않고_영상_폴더는_삭제_작업이_지운다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(session, "video/mp4");
 		long answerId = answerIdOf(this.uploads.complete(mom, familyId, session.id()));
@@ -92,7 +92,7 @@ class AnswerDeleteTest {
 	@Test
 	void 지운_뒤에는_같은_질문에_처음처럼_다시_답한다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
 		delete(mom, familyId, answerId).andExpect(status().isNoContent());
@@ -110,7 +110,7 @@ class AnswerDeleteTest {
 	@Test
 	void 지우기_전에_받은_다시_찍기_세션을_지운_뒤에_완료하면_새_답변이_된다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		AnswerTestSupport.Session retake = this.uploads.issue(mom, familyId, 1);
 		assertThat(retake.retake()).isTrue();
@@ -129,7 +129,7 @@ class AnswerDeleteTest {
 	@Test
 	void 다시_찍은_답변을_지우면_모든_작업과_세션이_지워지고_두_영상_폴더가_모두_지워진다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		AnswerTestSupport.Session first = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(first, "video/mp4");
 		long answerId = answerIdOf(this.uploads.complete(mom, familyId, first.id()));
@@ -150,7 +150,7 @@ class AnswerDeleteTest {
 	@Test
 	void A36_작성자가_아닌_구성원은_다른_사람의_답변을_지울_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		AnswerTestSupport.Session session = this.uploads.issue(mom, familyId, 1);
 		this.uploads.upload(session, "video/mp4");
@@ -166,9 +166,9 @@ class AnswerDeleteTest {
 	@Test
 	void A34_다른_가족의_답변이나_없는_답변을_지우려_하면_404다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String neighbor = this.api.newUser("이웃");
-		long neighborFamily = this.api.createFamily(neighbor, "옆집", "아빠");
+		long neighborFamily = this.api.createFamily(neighbor, "옆집");
 		long neighborAnswer = this.uploads.answer(neighbor, neighborFamily, 1);
 
 		for (long answerId : new long[] { neighborAnswer, Long.MAX_VALUE }) {
@@ -182,7 +182,7 @@ class AnswerDeleteTest {
 	@Test
 	void 이미_지운_답변을_다시_지우면_404다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
 		delete(mom, familyId, answerId).andExpect(status().isNoContent());

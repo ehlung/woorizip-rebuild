@@ -84,7 +84,7 @@ class PushDeliveryTest {
 		this.jdbc.update("DELETE FROM push_deliveries");
 		this.gateway.reset();
 		this.mom = this.api.newUser("엄마");
-		this.familyId = this.api.createFamily(this.mom, "우리집", "엄마");
+		this.familyId = this.api.createFamily(this.mom, "우리집");
 		this.momMember = memberIdOf(this.mom);
 	}
 
@@ -97,7 +97,7 @@ class PushDeliveryTest {
 		assertThat(deviceOwners(token)).containsExactly(this.momMember);
 
 		String neighbor = this.api.newUser("이웃");
-		long neighborFamily = this.api.createFamily(neighbor, "옆집", "아빠");
+		long neighborFamily = this.api.createFamily(neighbor, "옆집");
 		register(neighbor, neighborFamily, token).andExpect(status().isNoContent());
 
 		assertThat(deviceOwners(token)).containsExactly(memberIdOf(neighbor));

@@ -68,12 +68,14 @@ public class FamilyInviteService {
 		String code = checkedCode(userId, rawCode);
 		Family family = this.families.findByInviteCode(code).orElseThrow(() -> wrongCode(userId));
 		List<Member> active = this.members.findActiveByFamily(family.getId());
-		String ownerName = active.stream()
+		String ownerNickname = active.stream()
 			.filter(member -> member.getRole() == MemberRole.OWNER)
-			.map(Member::getName)
+			.map(Member::getNickname)
 			.findFirst()
 			.orElse(null);
-		return new InvitePreview(family.getName(), ownerName, active.size());
+		String myNickname = this.users.findById(userId).map(User::getNickname).orElse(null);
+		boolean myNicknameTaken = active.stream().anyMatch(member -> member.getNickname().equals(myNickname));
+		return new InvitePreview(family.getName(), ownerNickname, active.size(), myNicknameTaken);
 	}
 
 	/**
@@ -81,7 +83,7 @@ public class FamilyInviteService {
 	 * 잠가 두 사람이 동시에 마지막 자리에 들어와도 20명을 넘지 않게 한다.
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
-	public FamilyInfo accept(long userId, String rawCode, String relation) {
+	public FamilyInfo accept(long userId, String rawCode, String requestedNickname) {
 		String code = checkedCode(userId, rawCode);
 		this.locks.lockForTransaction("family-membership:" + userId);
 		if (this.members.findActiveWithFamilyByUser(userId).isPresent()) {
@@ -92,7 +94,13 @@ public class FamilyInviteService {
 			throw new ApiException(ErrorCode.FAMILY_FULL);
 		}
 		User user = this.users.findById(userId).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
-		this.members.save(Member.member(family, user, relation.strip(), this.clock.instant()));
+		String nickname = (requestedNickname != null && !requestedNickname.isBlank()) ? requestedNickname.strip()
+				: user.getNickname();
+		// 가족 행을 잠근 뒤라, 같은 별명으로 동시에 들어와도 한 사람만 들어간다(유니크 제약 V13도 막는다).
+		if (this.members.existsByFamilyIdAndNicknameAndStatus(family.getId(), nickname, MemberStatus.ACTIVE)) {
+			throw new ApiException(ErrorCode.NICKNAME_TAKEN);
+		}
+		this.members.save(Member.member(family, user, nickname, this.clock.instant()));
 		return FamilyInfo.from(family);
 	}
 
@@ -119,8 +127,11 @@ public class FamilyInviteService {
 		return new ApiException(ErrorCode.INVITE_CODE_INVALID);
 	}
 
-	/** 초대 코드로 들어갈 가족. 가족 이름, 방장 이름, 활성 구성원 수(화면 A-08). */
-	public record InvitePreview(String familyName, String ownerName, int memberCount) {
+	/**
+	 * 초대 코드로 들어갈 가족. 가족 이름, 방장 별명, 활성 구성원 수(화면 A-08).
+	 * @param myNicknameTaken 가입 때의 내 별명이 이 가족에 이미 있는지. 있으면 앱이 이 가족에서 쓸 다른 별명을 받는다
+	 */
+	public record InvitePreview(String familyName, String ownerNickname, int memberCount, boolean myNicknameTaken) {
 	}
 
 }

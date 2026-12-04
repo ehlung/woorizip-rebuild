@@ -159,7 +159,7 @@ public class SignupService {
 		if (this.identities.existsByProviderAndSubject(IdentityProvider.EMAIL, ticket.getEmail())) {
 			throw new ApiException(ErrorCode.EMAIL_ALREADY_REGISTERED);
 		}
-		User user = this.users.save(new User(command.name().strip(), command.screenSize(), now));
+		User user = this.users.save(new User(command.nickname().strip(), command.screenSize(), now));
 		try {
 			this.identities.saveAndFlush(
 					UserIdentity.email(user, ticket.getEmail(), this.passwordEncoder.encode(command.password())));
@@ -193,7 +193,7 @@ public class SignupService {
 	public record IssuedTicket(String signupToken, Instant expiresAt) {
 	}
 
-	public record SignupCommand(String signupToken, String password, String name, ScreenSize screenSize,
+	public record SignupCommand(String signupToken, String password, String nickname, ScreenSize screenSize,
 			Set<ConsentKind> consents) {
 	}
 

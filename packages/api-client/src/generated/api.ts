@@ -15,7 +15,7 @@ export interface AcceptRequest {
      * @minLength 0
      * @maxLength 20
      */
-  relation: string;
+  nickname?: string;
 }
 
 export type AnswerCardAnalysisStatus = typeof AnswerCardAnalysisStatus[keyof typeof AnswerCardAnalysisStatus];
@@ -29,8 +29,7 @@ export const AnswerCardAnalysisStatus = {
 
 export interface Author {
   memberId?: number;
-  name?: string;
-  relation?: string;
+  nickname?: string;
 }
 
 export interface AnswerCard {
@@ -56,8 +55,7 @@ export const AnswerDetailAnalysisStatus = {
 
 export interface Reactor {
   memberId?: number;
-  name?: string;
-  relation?: string;
+  nickname?: string;
 }
 
 export type ReactionGroupType = typeof ReactionGroupType[keyof typeof ReactionGroupType];
@@ -119,6 +117,7 @@ export const ApiProblemCode = {
   PASSWORD_RESET_TOKEN_INVALID: 'PASSWORD_RESET_TOKEN_INVALID',
   ALREADY_IN_FAMILY: 'ALREADY_IN_FAMILY',
   FAMILY_FULL: 'FAMILY_FULL',
+  NICKNAME_TAKEN: 'NICKNAME_TAKEN',
   INVITE_CODE_INVALID: 'INVITE_CODE_INVALID',
   INVITE_CODE_LOCKED: 'INVITE_CODE_LOCKED',
   LOGIN_FAILED: 'LOGIN_FAILED',
@@ -182,11 +181,6 @@ export interface CreateFamilyRequest {
      * @maxLength 20
      */
   name: string;
-  /**
-     * @minLength 0
-     * @maxLength 20
-     */
-  relation: string;
 }
 
 export interface EditRequest {
@@ -225,7 +219,8 @@ export interface FormField {
 export interface InvitePreview {
   familyName?: string;
   memberCount?: number;
-  ownerName?: string;
+  myNicknameTaken?: boolean;
+  ownerNickname?: string;
 }
 
 export interface IssueRequest {
@@ -272,8 +267,7 @@ export const MemberInfoRole = {
 
 export interface MemberInfo {
   memberId?: number;
-  name?: string;
-  relation?: string;
+  nickname?: string;
   role?: MemberInfoRole;
 }
 
@@ -293,7 +287,7 @@ export interface MyFamily {
 
 export interface MyAccount {
   family?: MyFamily;
-  name?: string;
+  nickname?: string;
   screenSize?: MyAccountScreenSize;
   userId?: number;
 }
@@ -338,7 +332,7 @@ export interface SignupRequest {
      * @minLength 0
      * @maxLength 20
      */
-  name: string;
+  nickname: string;
   password: string;
   screenSize: SignupRequestScreenSize;
   /** @minLength 1 */

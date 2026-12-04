@@ -22,6 +22,7 @@ import com.woorizip.family.domain.Member;
 import com.woorizip.infra.db.AdvisoryLocks;
 import com.woorizip.infra.storage.StorageDeleter;
 import com.woorizip.infra.storage.VideoStorage;
+import com.woorizip.notification.application.PushNotifications;
 import com.woorizip.reaction.application.ReactionService;
 import com.woorizip.reaction.application.ReactionService.ReactionGroup;
 import com.woorizip.reaction.domain.ReactionRepository;
@@ -65,11 +66,14 @@ public class AnswerService {
 
 	private final ReactionRepository reactions;
 
+	private final PushNotifications notifications;
+
 	private final Clock clock;
 
 	AnswerService(AnswerRepository answers, AnalysisJobRepository jobs, UploadSessionRepository sessions,
 			FamilyQuestionRepository familyQuestions, VideoStorage storage, StorageDeleter deleter,
-			AdvisoryLocks locks, ReactionService reactionService, ReactionRepository reactions, Clock clock) {
+			AdvisoryLocks locks, ReactionService reactionService, ReactionRepository reactions,
+			PushNotifications notifications, Clock clock) {
 		this.answers = answers;
 		this.jobs = jobs;
 		this.sessions = sessions;
@@ -79,6 +83,7 @@ public class AnswerService {
 		this.locks = locks;
 		this.reactionService = reactionService;
 		this.reactions = reactions;
+		this.notifications = notifications;
 		this.clock = clock;
 	}
 
@@ -147,6 +152,7 @@ public class AnswerService {
 		this.jobs.deleteByAnswerId(answerId);
 		this.sessions.deleteByAnswerId(answerId);
 		this.reactions.deleteByAnswerId(answerId);
+		this.notifications.answerDeleted(answerId);
 		this.answers.delete(answer);
 		this.deleter.schedule(prefix, this.clock.instant(), VideoFiles.DELETE_AGAIN_AFTER);
 	}
@@ -185,10 +191,11 @@ public class AnswerService {
 		return (answer.getTitle() != null) ? answer.getTitle() : answer.getFamilyQuestion().getQuestion().getText();
 	}
 
-	public record Author(long memberId, String name, String relation) {
+	/** @param nickname 가족 안에서 보이는 별명 */
+	public record Author(long memberId, String nickname) {
 
 		static Author of(Member member) {
-			return new Author(member.getId(), member.getName(), member.getRelation());
+			return new Author(member.getId(), member.getNickname());
 		}
 
 	}

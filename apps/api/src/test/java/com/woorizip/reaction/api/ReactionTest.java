@@ -47,7 +47,7 @@ class ReactionTest {
 	@Test
 	void 가족이_반응을_남기면_상세에_종류마다_누른_사람이_보이고_목록에_반응_수가_보인다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		String son = this.api.join(mom, familyId, "아들");
 		long answerId = this.uploads.answer(mom, familyId, 1);
@@ -57,7 +57,7 @@ class ReactionTest {
 			.andExpect(jsonPath("$[0].type").value("LOVE"))
 			.andExpect(jsonPath("$[0].count").value(1))
 			.andExpect(jsonPath("$[0].mine").value(true))
-			.andExpect(jsonPath("$[0].members[0].relation").value("아빠"))
+			.andExpect(jsonPath("$[0].members[0].nickname").value("아빠"))
 			.andExpect(jsonPath("$[1].type").value("LAUGH"))
 			.andExpect(jsonPath("$[1].count").value(0))
 			.andExpect(jsonPath("$[2].type").value("TOUCHED"))
@@ -69,8 +69,8 @@ class ReactionTest {
 
 		detail(dad, familyId, answerId).andExpect(jsonPath("$.reactions[0].count").value(2))
 			.andExpect(jsonPath("$.reactions[0].mine").value(true))
-			.andExpect(jsonPath("$.reactions[0].members[0].relation").value("아빠"))
-			.andExpect(jsonPath("$.reactions[0].members[1].relation").value("아들"))
+			.andExpect(jsonPath("$.reactions[0].members[0].nickname").value("아빠"))
+			.andExpect(jsonPath("$.reactions[0].members[1].nickname").value("아들"))
 			.andExpect(jsonPath("$.reactions[1].count").value(1))
 			.andExpect(jsonPath("$.reactions[1].mine").value(false));
 		detail(mom, familyId, answerId).andExpect(jsonPath("$.reactions[0].mine").value(false));
@@ -81,7 +81,7 @@ class ReactionTest {
 	@Test
 	void 반응을_취소하고_남긴_적이_없는_반응을_취소해도_성공이다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		react(dad, familyId, answerId, "TOUCHED").andExpect(status().isOk());
@@ -98,7 +98,7 @@ class ReactionTest {
 	@Test
 	void 내_답변에는_반응할_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
 		react(mom, familyId, answerId, "LOVE").andExpect(status().isForbidden())
@@ -110,9 +110,9 @@ class ReactionTest {
 	@Test
 	void A34_다른_가족의_답변이나_없는_답변에는_반응할_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String neighbor = this.api.newUser("이웃");
-		long neighborFamily = this.api.createFamily(neighbor, "옆집", "아빠");
+		long neighborFamily = this.api.createFamily(neighbor, "옆집");
 		long neighborAnswer = this.uploads.answer(neighbor, neighborFamily, 1);
 
 		for (long answerId : new long[] { neighborAnswer, Long.MAX_VALUE }) {
@@ -126,7 +126,7 @@ class ReactionTest {
 	@Test
 	void 없는_종류의_반응은_거부한다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
@@ -138,7 +138,7 @@ class ReactionTest {
 	@Test
 	void 다시_찍기를_마치면_그_답변의_반응이_지워진다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		react(dad, familyId, answerId, "LOVE").andExpect(status().isOk());
@@ -157,7 +157,7 @@ class ReactionTest {
 	@Test
 	void 답변을_지우면_다른_구성원의_반응도_지워진다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		react(dad, familyId, answerId, "LOVE").andExpect(status().isOk());
@@ -172,7 +172,7 @@ class ReactionTest {
 	@Test
 	void 같은_반응을_동시에_여러_번_보내도_하나만_남는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
@@ -193,7 +193,7 @@ class ReactionTest {
 	@Test
 	void 답변_삭제가_반응을_지운_뒤_멈춘_사이에_반응을_보내도_삭제가_실패하지_않는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		String son = this.api.join(mom, familyId, "아들");
 		long answerId = this.uploads.answer(mom, familyId, 1);

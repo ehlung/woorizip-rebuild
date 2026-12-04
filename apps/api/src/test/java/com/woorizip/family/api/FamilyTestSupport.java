@@ -35,24 +35,23 @@ public class FamilyTestSupport {
 		this.clock = clock;
 	}
 
-	/** 가족이 없는 사용자의 access token. */
-	public String newUser(String name) {
-		User user = this.users.save(new User(name, ScreenSize.MEDIUM, this.clock.instant()));
+	/** 가족이 없는 사용자의 access token. 별명은 가입 때 받은 값이다. */
+	public String newUser(String nickname) {
+		User user = this.users.save(new User(nickname, ScreenSize.MEDIUM, this.clock.instant()));
 		return this.tokens.issue(user.getId()).value();
 	}
 
-	/** 가족을 만들고 가족 ID를 돌려준다. */
-	public long createFamily(String token, String name, String relation) throws Exception {
-		return createFamily(token, "{\"name\":\"" + name + "\",\"relation\":\"" + relation + "\"}");
+	/** 가족을 만들고 가족 ID를 돌려준다. 방장은 가입 때의 별명으로 들어간다. */
+	public long createFamily(String token, String name) throws Exception {
+		return createFamilyWith(token, "{\"name\":\"" + name + "\"}");
 	}
 
 	/** 가족을 만들고 가족 ID를 돌려준다. 방장이 2주차 질문을 언제 받을지 고른다. */
-	public long createFamily(String token, String name, String relation, String firstQuestionWeek) throws Exception {
-		return createFamily(token, "{\"name\":\"" + name + "\",\"relation\":\"" + relation
-				+ "\",\"firstQuestionWeek\":\"" + firstQuestionWeek + "\"}");
+	public long createFamily(String token, String name, String firstQuestionWeek) throws Exception {
+		return createFamilyWith(token, "{\"name\":\"" + name + "\",\"firstQuestionWeek\":\"" + firstQuestionWeek + "\"}");
 	}
 
-	private long createFamily(String token, String json) throws Exception {
+	private long createFamilyWith(String token, String json) throws Exception {
 		String body = post(token, "/families", json)
 			.andExpect(status().isCreated())
 			.andReturn()
@@ -61,11 +60,10 @@ public class FamilyTestSupport {
 		return ((Number) JsonPath.read(body, "$.familyId")).longValue();
 	}
 
-	/** 초대 코드로 가족에 들어온 새 사용자의 access token. */
-	public String join(String ownerToken, long familyId, String relation) throws Exception {
-		String token = newUser(relation);
-		post(token, "/family-invites/accept", "{\"inviteCode\":\"" + inviteCodeOf(ownerToken, familyId)
-				+ "\",\"relation\":\"" + relation + "\"}")
+	/** 초대 코드로 가족에 들어온 새 사용자의 access token. 가입 때의 별명으로 들어간다. */
+	public String join(String ownerToken, long familyId, String nickname) throws Exception {
+		String token = newUser(nickname);
+		post(token, "/family-invites/accept", "{\"inviteCode\":\"" + inviteCodeOf(ownerToken, familyId) + "\"}")
 			.andExpect(status().isCreated());
 		return token;
 	}

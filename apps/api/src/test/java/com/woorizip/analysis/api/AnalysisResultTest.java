@@ -84,7 +84,7 @@ class AnalysisResultTest {
 		this.jdbc.update("UPDATE analysis_jobs SET status = 'CANCELLED', lease_until = NULL "
 				+ "WHERE status IN ('PENDING', 'RUNNING')");
 		this.mom = this.api.newUser("엄마");
-		this.familyId = this.api.createFamily(this.mom, "우리집", "엄마");
+		this.familyId = this.api.createFamily(this.mom, "우리집");
 		this.answerId = this.uploads.answer(this.mom, this.familyId, 1);
 	}
 

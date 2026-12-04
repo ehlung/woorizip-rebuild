@@ -60,9 +60,9 @@ class FamilyPathAccessTest {
 
 	@Test
 	void A33_가족_경로의_모든_API는_다른_가족_구성원과_가족이_없는_사용자에게_404다() throws Exception {
-		long familyId = this.api.createFamily(this.api.newUser("엄마"), "우리집", "엄마");
+		long familyId = this.api.createFamily(this.api.newUser("엄마"), "우리집");
 		String outsider = this.api.newUser("이웃");
-		this.api.createFamily(outsider, "옆집", "아빠");
+		this.api.createFamily(outsider, "옆집");
 		String noFamily = this.api.newUser("손님");
 
 		List<String> checked = new ArrayList<>();

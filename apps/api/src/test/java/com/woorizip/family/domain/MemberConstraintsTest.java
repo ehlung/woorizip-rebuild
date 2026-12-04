@@ -45,7 +45,7 @@ class MemberConstraintsTest {
 		User user = users.save(new User("할머니", ScreenSize.LARGE, NOW));
 		Family first = families.save(new Family("우리집", "ABCD2345", NOW));
 		Family second = families.save(new Family("큰집", "EFGH6789", NOW));
-		members.saveAndFlush(Member.owner(first, user, "할머니", NOW));
+		members.saveAndFlush(Member.owner(first, user, NOW));
 
 		assertThatThrownBy(() -> members.saveAndFlush(Member.member(second, user, "할머니", NOW)))
 			.isInstanceOf(DataIntegrityViolationException.class)
@@ -61,7 +61,7 @@ class MemberConstraintsTest {
 		left.leave(NOW.plusSeconds(60));
 		members.saveAndFlush(left);
 
-		Member joined = members.saveAndFlush(Member.owner(second, user, "아빠", NOW.plusSeconds(120)));
+		Member joined = members.saveAndFlush(Member.owner(second, user, NOW.plusSeconds(120)));
 
 		assertThat(joined.getStatus()).isEqualTo(MemberStatus.ACTIVE);
 		assertThat(members.count()).isEqualTo(2);
@@ -72,22 +72,33 @@ class MemberConstraintsTest {
 		User mom = users.save(new User("엄마", ScreenSize.MEDIUM, NOW));
 		User dad = users.save(new User("아빠", ScreenSize.MEDIUM, NOW));
 		Family family = families.save(new Family("우리집", "ABCD2345", NOW));
-		members.saveAndFlush(Member.owner(family, mom, "엄마", NOW));
+		members.saveAndFlush(Member.owner(family, mom, NOW));
 
-		assertThatThrownBy(() -> members.saveAndFlush(Member.owner(family, dad, "아빠", NOW)))
+		assertThatThrownBy(() -> members.saveAndFlush(Member.owner(family, dad, NOW)))
 			.isInstanceOf(DataIntegrityViolationException.class)
 			.hasMessageContaining("members_one_active_owner_per_family");
 	}
 
 	@Test
-	void 구성원_이름의_처음_값은_가입_때_받은_이름이다() {
+	void 방장의_별명은_가입_때_받은_별명이다() {
 		User user = users.save(new User("막내", ScreenSize.SMALL, NOW));
 		Family family = families.save(new Family("우리집", "ABCD2345", NOW));
 
-		Member member = members.saveAndFlush(Member.owner(family, user, "딸", NOW));
+		Member member = members.saveAndFlush(Member.owner(family, user, NOW));
 
-		assertThat(member.getName()).isEqualTo("막내");
-		assertThat(member.getRelation()).isEqualTo("딸");
+		assertThat(member.getNickname()).isEqualTo("막내");
+	}
+
+	@Test
+	void 같은_가족의_활성_구성원끼리_별명이_겹치면_거부한다() {
+		User mom = users.save(new User("엄마", ScreenSize.MEDIUM, NOW));
+		User other = users.save(new User("엄마", ScreenSize.MEDIUM, NOW));
+		Family family = families.save(new Family("우리집", "ABCD2345", NOW));
+		members.saveAndFlush(Member.owner(family, mom, NOW));
+
+		assertThatThrownBy(() -> members.saveAndFlush(Member.member(family, other, "엄마", NOW)))
+			.isInstanceOf(DataIntegrityViolationException.class)
+			.hasMessageContaining("members_unique_nickname_per_family");
 	}
 
 	@Test

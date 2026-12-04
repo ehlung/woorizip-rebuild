@@ -51,7 +51,7 @@ class SignupController {
 	@ResponseStatus(HttpStatus.CREATED)
 	TokenResponse signup(@Valid @RequestBody SignupRequest request) {
 		return TokenResponse.from(this.signup.signup(new SignupService.SignupCommand(request.signupToken(),
-				request.password(), request.name(), request.screenSize(), request.consents())));
+				request.password(), request.nickname(), request.screenSize(), request.consents())));
 	}
 
 	record EmailCodeRequest(@NotBlank @Email @Size(max = 320) String email) {
@@ -64,7 +64,7 @@ class SignupController {
 	record VerifyEmailCodeResponse(String signupToken, Instant expiresAt) {
 	}
 
-	record SignupRequest(@NotBlank String signupToken, @NotNull String password, @NotBlank @Size(max = 20) String name,
+	record SignupRequest(@NotBlank String signupToken, @NotNull String password, @NotBlank @Size(max = 20) String nickname,
 			@NotNull ScreenSize screenSize, @NotNull Set<ConsentKind> consents) {
 	}
 

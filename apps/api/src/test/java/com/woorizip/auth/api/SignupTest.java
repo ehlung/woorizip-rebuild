@@ -310,7 +310,7 @@ class SignupTest {
 		String consentsJson = consentKinds.stream().map(kind -> "\"" + kind + "\"").toList().toString();
 		return this.mvc.perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"signupToken\":\"" + signupToken + "\",\"password\":\"" + password
-					+ "\",\"name\":\"엄마\",\"screenSize\":\"LARGE\",\"consents\":" + consentsJson + "}"));
+					+ "\",\"nickname\":\"엄마\",\"screenSize\":\"LARGE\",\"consents\":" + consentsJson + "}"));
 	}
 
 	private static List<ConsentKind> allConsents() {

@@ -10,6 +10,7 @@ import com.woorizip.analysis.domain.AnalysisJobRepository.JobOwner;
 import com.woorizip.analysis.domain.AnalysisJobStatus;
 import com.woorizip.answer.domain.Answer;
 import com.woorizip.infra.db.AdvisoryLocks;
+import com.woorizip.notification.application.PushNotifications;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,13 +31,17 @@ public class LeaseExpiry {
 
 	private final AdvisoryLocks locks;
 
+	private final PushNotifications notifications;
+
 	private final TransactionTemplate transaction;
 
 	private final Clock clock;
 
-	LeaseExpiry(AnalysisJobRepository jobs, AdvisoryLocks locks, TransactionTemplate transaction, Clock clock) {
+	LeaseExpiry(AnalysisJobRepository jobs, AdvisoryLocks locks, PushNotifications notifications,
+			TransactionTemplate transaction, Clock clock) {
 		this.jobs = jobs;
 		this.locks = locks;
+		this.notifications = notifications;
 		this.transaction = transaction;
 		this.clock = clock;
 	}
@@ -70,6 +75,7 @@ public class LeaseExpiry {
 			Answer answer = job.getAnswer();
 			if (answer.isAnalyzedBy(job)) {
 				answer.analysisFailed(now);
+				this.notifications.analysisFinished(answer, job, false, now);
 			}
 		}
 		return true;

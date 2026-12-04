@@ -60,7 +60,7 @@ class AnswerViewTest {
 	@Test
 	void 주차_답변_목록은_올린_순서이고_제목이_없으면_질문_문구다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		long momAnswer = this.uploads.answer(mom, familyId, 1);
 		long dadAnswer = this.uploads.answer(dad, familyId, 1);
@@ -70,8 +70,7 @@ class AnswerViewTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.length()").value(2))
 			.andExpect(jsonPath("$[0].answerId").value(momAnswer))
-			.andExpect(jsonPath("$[0].author.name").value("엄마"))
-			.andExpect(jsonPath("$[0].author.relation").value("엄마"))
+			.andExpect(jsonPath("$[0].author.nickname").value("엄마"))
 			.andExpect(jsonPath("$[0].title").value(FIRST_QUESTION))
 			.andExpect(jsonPath("$[0].summary").doesNotExist())
 			.andExpect(jsonPath("$[0].thumbnailUrl").doesNotExist())
@@ -86,7 +85,7 @@ class AnswerViewTest {
 	@Test
 	void 상세의_재생_주소로_올린_영상을_받는다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 		this.jdbc.update("UPDATE answers SET thumbnail_key = ? WHERE id = ?", "families/test/thumbnail.jpg", answerId);
 
@@ -111,7 +110,7 @@ class AnswerViewTest {
 	@Test
 	void 작성자는_제목과_요약을_고치고_다시_찍으면_고친_것도_비워진다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
 		edit(mom, familyId, answerId, "{\"title\":\"  우리집 동물원  \",\"summary\":\"엄마는 고양이\"}")
@@ -134,7 +133,7 @@ class AnswerViewTest {
 	@Test
 	void 고칠_내용이_없거나_제목이_비었거나_길면_거부한다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
 		edit(mom, familyId, answerId, "{}").andExpect(status().isBadRequest())
@@ -147,7 +146,7 @@ class AnswerViewTest {
 	@Test
 	void A36_작성자가_아닌_구성원은_다른_사람의_답변을_고칠_수_없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		long answerId = this.uploads.answer(mom, familyId, 1);
 
@@ -160,9 +159,9 @@ class AnswerViewTest {
 	@Test
 	void A34_우리_가족_경로에_다른_가족의_답변_ID를_넣으면_없는_답변과_같이_404다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String neighbor = this.api.newUser("이웃");
-		long neighborFamily = this.api.createFamily(neighbor, "옆집", "아빠");
+		long neighborFamily = this.api.createFamily(neighbor, "옆집");
 		long neighborAnswer = this.uploads.answer(neighbor, neighborFamily, 1);
 
 		for (long answerId : new long[] { neighborAnswer, Long.MAX_VALUE }) {
@@ -176,11 +175,11 @@ class AnswerViewTest {
 	@Test
 	void A53_답변_목록의_쿼리_수는_답변_수와_관계없다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long small = this.api.createFamily(mom, "작은집", "엄마");
+		long small = this.api.createFamily(mom, "작은집");
 		this.uploads.answer(mom, small, 1);
 
 		String grandma = this.api.newUser("할머니");
-		long large = this.api.createFamily(grandma, "큰집", "할머니");
+		long large = this.api.createFamily(grandma, "큰집");
 		long grandmaAnswer = this.uploads.answer(grandma, large, 1);
 		String dad = this.api.join(grandma, large, "아빠");
 		long dadAnswer = this.uploads.answer(dad, large, 1);
@@ -205,7 +204,7 @@ class AnswerViewTest {
 	@Test
 	void 보관함_질문_목록에_답변_수와_내_답변_여부가_있다() throws Exception {
 		String mom = this.api.newUser("엄마");
-		long familyId = this.api.createFamily(mom, "우리집", "엄마");
+		long familyId = this.api.createFamily(mom, "우리집");
 		String dad = this.api.join(mom, familyId, "아빠");
 		this.api.get(dad, "/families/" + familyId + "/questions")
 			.andExpect(jsonPath("$[0].answerCount").value(0))

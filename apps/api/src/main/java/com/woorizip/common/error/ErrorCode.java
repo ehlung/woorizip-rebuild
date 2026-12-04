@@ -26,6 +26,7 @@ public enum ErrorCode {
 	PASSWORD_RESET_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "재설정 시간이 지났습니다. 코드 확인부터 다시 해 주세요."),
 	ALREADY_IN_FAMILY(HttpStatus.CONFLICT, "이미 가족에 속해 있습니다."),
 	FAMILY_FULL(HttpStatus.CONFLICT, "가족 인원이 가득 찼습니다. 한 가족은 20명까지 함께할 수 있습니다."),
+	NICKNAME_TAKEN(HttpStatus.CONFLICT, "가족에 같은 별명이 있습니다. 이 가족에서 쓸 다른 별명을 적어 주세요."),
 	INVITE_CODE_INVALID(HttpStatus.NOT_FOUND, "초대 코드가 맞지 않습니다. 다시 확인해 주세요."),
 	INVITE_CODE_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "초대 코드를 여러 번 잘못 입력했습니다. 잠시 뒤에 다시 시도해 주세요."),
 	LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않습니다."),
