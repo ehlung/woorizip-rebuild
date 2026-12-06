@@ -76,7 +76,7 @@ apps/mobile (Expo Router 화면)
   - 글꼴: 시작할 때 expo-font로 불러오고, 다 불러올 때까지 시작 화면(splash)을 유지한다.
   - 린트 규칙(`eslint.config.js`): `app/`과 `src/`에서 색상 값(`#...`, `rgb()` 등)과 간격·크기 숫자(여백, 글자 크기, 너비, 모서리, 아이콘 `size` 등)를 직접 쓰면 오류다. 0은 허용하고, 테스트 파일과 테스트 도우미는 뺀다.
   - 컴포넌트 미리보기 화면(`app/dev/components.tsx`): 개발 빌드에서만 열리고, 위에서 단계를 바꾸면 모든 컴포넌트가 함께 바뀐다.
-- CI(`.github/workflows/mobile.yml`): 토큰과 앱 타입 검사, 린트, 테스트, expo-doctor. api.yml처럼 workflow는 모든 PR에서 돌고, 앱과 관계없는 변경이면 job을 건너뛴다.
+- CI(`.github/workflows/mobile.yml`): 토큰과 앱 타입 검사, 린트, 테스트, expo-doctor. api.yml처럼 workflow는 모든 PR에서 돌고, 앱과 관계없는 변경이면 job을 건너뛴다. `mobile-changes`와 `mobile-test`를 main의 필수 검사(저장소 ruleset "main 필수 검사")에 넣었다(2026-12-06 사용자 결정).
 - 확인:
   - A-71: `packages/design-tokens/src/__typecheck__/undefined-token.ts`가 없는 토큰 네 가지(색상, 단계, 크기, 모서리)를 `@ts-expect-error`로 쓴다. 없는 토큰이 오류가 나지 않으면 이 지시문이 쓰이지 않은 것이 되어 타입 검사가 실패한다.
   - A-72: 실제 설정으로 ESLint를 돌려, 화면 자리와 컴포넌트 자리에 둔 코드의 결과를 본다(`src/__tests__/lint-rule-test.ts`).
