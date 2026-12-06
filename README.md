@@ -113,6 +113,16 @@ apps/api/gradlew -p apps/api test           # 테스트 (Docker 필요). API 명
 npm run generate --workspace @woorizip/api-client
 ```
 
+모바일 앱은 Expo SDK 58입니다. 휴대폰의 Expo Go 앱이나 iOS 시뮬레이터로 열고, 개발 중에는 홈의 "컴포넌트 미리보기"에서 공통 컴포넌트를 작게, 보통, 크게로 바꿔 가며 볼 수 있습니다. 앱을 고친 뒤에는 CI와 같은 검사를 돌립니다.
+
+```bash
+npm run typecheck --workspace @woorizip/design-tokens   # 디자인 토큰 타입 검사
+npm run typecheck --workspace @woorizip/mobile          # 앱 타입 검사
+npm run lint --workspace @woorizip/mobile               # 린트 (색상 값, 간격 숫자 직접 쓰기 금지)
+npm test --workspace @woorizip/mobile                   # 앱과 디자인 토큰 테스트
+npm run doctor --workspace @woorizip/mobile             # Expo SDK와 패키지 버전 확인
+```
+
 로컬(`local` 프로필)은 메일을 실제로 보내지 않습니다. 가입 인증 코드와 비밀번호 재설정 코드는 API 서버 로그의 "가짜 메일 발송"에서 확인합니다.
 
 영상 업로드는 로컬에서도 개발용 S3 버킷을 씁니다. AWS CLI(2.32.0 이상)로 로그인한 뒤 같은 프로필로 서버를 켭니다. 로그인하지 않아도 서버는 켜지고, 업로드 요청만 실패합니다. 개발용 버킷과 계정은 [답변 작업 계획](docs/plans/answers.md)에 있습니다.

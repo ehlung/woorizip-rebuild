@@ -157,10 +157,10 @@ A-43(탈퇴한 사용자 차단)은 회원 탈퇴 작업에서 확인했다([pla
 - 운영 메일 발송(SES): 지금은 `local`과 `test` 프로필이 아니면 메일 발송 구현이 없어 서버가 시작하지 않는다. 발신 도메인(ADR 0017), AWS 계정과 IAM 역할, SES sandbox 해제가 먼저 있어야 실제로 보내고 확인할 수 있어서 미룬다. 시점: ADR 0017로 도메인과 배포 형태를 정한 직후, 테스트 배포 전
 
 - npm 의존성 취약점 정리: `npm audit fix`로 24건에서 7건으로 줄였다(2026-11-26). 남은 7건은 큰 버전 변경이 필요하다
-  - expo-router 58로 올려야 하는 3건(expo-router, query-string, decode-uri-component)은 Expo SDK를 올릴 때 함께 처리. 시점: 앱 화면 작업의 첫 PR(앱을 실제로 켜서 확인할 수 있을 때)
+  - expo-router 58로 올려야 하는 3건(expo-router, query-string, decode-uri-component)은 Expo SDK를 올릴 때 함께 처리. 시점: 앱 화면 작업의 첫 PR(앱을 실제로 켜서 확인할 수 있을 때). 2026-12-06 앱 화면 PR 1-1에서 SDK 58로 올려 처리했다([plans/app.md](app.md))
   - expo를 52로 내리라고 나오는 3건(expo, @expo/fingerprint, minimatch)은 SDK 57에서 내려가는 쪽이라 받지 않는다
   - image-size 1건은 audit fix로 고쳐지지 않았다
-- 앱 패키지 5개가 Expo SDK 57이 기대하는 버전과 다르다(`npx expo install --check`, main에 원래 있던 상태). 가장 큰 차이는 react-native-gesture-handler(기대 ~2.32, 실제 3.1.0). 앱을 실제로 켜서 확인해야 해서 미룬다. 시점: 앱 화면 작업의 첫 PR에서 `npx expo install --fix`로 맞춘다
+- 앱 패키지 5개가 Expo SDK 57이 기대하는 버전과 다르다(`npx expo install --check`, main에 원래 있던 상태). 가장 큰 차이는 react-native-gesture-handler(기대 ~2.32, 실제 3.1.0). 앱을 실제로 켜서 확인해야 해서 미룬다. 시점: 앱 화면 작업의 첫 PR에서 `npx expo install --fix`로 맞춘다. 2026-12-06 앱 화면 PR 1-1에서 SDK 58로 올리며 `npx expo install --fix`로 맞췄다. 남은 npm audit 항목은 [plans/app.md](app.md)의 남은 일에 있다
 - 어느 이메일로 가입했는지 잊은 사용자: 가입 여부를 드러내지 않으면서 이메일을 찾게 할 방법. 이메일 말고 본인을 확인할 정보가 없어 서버만으로는 할 수 없다(2026-11-28 사용자와 논의)
   - 앱이 한 번 로그인한 기기에서 이메일을 기억해 로그인과 비밀번호 찾기 화면에 미리 채운다. 시점: 앱 로그인 화면 PR
   - 카카오 로그인. 시점: 1단계 소셜 로그인
