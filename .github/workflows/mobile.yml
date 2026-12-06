@@ -61,5 +61,4 @@ jobs:
         run: npm test --workspace @woorizip/mobile -- --ci
       # Expo SDK가 기대하는 버전과 다르거나 같은 네이티브 모듈이 두 벌 깔리면 실패한다.
       - name: Expo 의존성 확인
-        working-directory: apps/mobile
-        run: npx expo-doctor
+        run: npm run doctor --workspace @woorizip/mobile
