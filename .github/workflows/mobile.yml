@@ -1,0 +1,65 @@
+# 앱(apps/mobile)과 디자인 토큰(packages/design-tokens)의 타입 검사, 린트, 테스트를 실행한다
+# (docs/adr/0015-screen-size-and-accessibility.md, docs/plans/app.md).
+#
+# api.yml과 같은 이유로 workflow는 모든 PR에서 실행하고, 앱과 관계없는 변경이면 job을 건너뛴다.
+# https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks
+name: mobile
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  changes:
+    name: mobile-changes
+    runs-on: ubuntu-latest
+    outputs:
+      mobile: ${{ steps.diff.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: 앱 변경 여부 확인
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(apps/mobile/|packages/(design-tokens|core|api-client)/|package(-lock)?\.json$|\.nvmrc$|\.github/workflows/mobile\.yml$)'; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mobile=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: mobile-test
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: 의존성 설치
+        run: npm ci
+      # A-71: 없는 토큰을 쓰면 타입 검사에서 실패한다.
+      - name: 디자인 토큰 타입 검사
+        run: npm run typecheck --workspace @woorizip/design-tokens
+      - name: 앱 타입 검사
+        run: npm run typecheck --workspace @woorizip/mobile
+      # A-72: 화면 코드에 색상 값이나 간격 숫자를 직접 쓰면 실패한다.
+      - name: 앱 린트
+        run: npm run lint --workspace @woorizip/mobile
+      # A-73~A-75와 공통 컴포넌트 테스트. 토큰 테스트도 앱의 jest 설정으로 함께 돈다.
+      - name: 앱 테스트
+        run: npm test --workspace @woorizip/mobile -- --ci
+      # Expo SDK가 기대하는 버전과 다르거나 같은 네이티브 모듈이 두 벌 깔리면 실패한다.
+      - name: Expo 의존성 확인
+        working-directory: apps/mobile
+        run: npx expo-doctor
