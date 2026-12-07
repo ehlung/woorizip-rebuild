@@ -6,6 +6,7 @@ import com.woorizip.family.domain.MemberRepository;
 import com.woorizip.user.domain.ScreenSize;
 import com.woorizip.user.domain.User;
 import com.woorizip.user.domain.UserRepository;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +36,7 @@ public class MyAccountService {
 	}
 
 	/** {@code family}는 아직 가족에 속하지 않았으면 null이다. */
-	public record MyAccount(long userId, String nickname, ScreenSize screenSize, MyFamily family) {
+	public record MyAccount(long userId, String nickname, ScreenSize screenSize, @Nullable MyFamily family) {
 	}
 
 	public record MyFamily(long familyId, String name) {

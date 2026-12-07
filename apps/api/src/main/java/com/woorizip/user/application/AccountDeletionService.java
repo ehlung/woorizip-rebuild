@@ -15,6 +15,7 @@ import com.woorizip.family.domain.MemberRole;
 import com.woorizip.infra.db.AdvisoryLocks;
 import com.woorizip.user.domain.User;
 import com.woorizip.user.domain.UserRepository;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -107,7 +108,7 @@ public class AccountDeletionService {
 	 * @param nextOwnerNickname 내가 방장이면 넘겨받을 구성원의 별명. 방장이 아니거나 남는 구성원이 없으면 null이다
 	 * @param deletesFamily 내가 마지막 구성원이라 가족 공간도 지워지는지
 	 */
-	public record DeletionPreview(long answerCount, String nextOwnerNickname, boolean deletesFamily) {
+	public record DeletionPreview(long answerCount, @Nullable String nextOwnerNickname, boolean deletesFamily) {
 	}
 
 }

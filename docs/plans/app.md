@@ -24,8 +24,10 @@ apps/mobile (Expo Router 화면)
 | 순서 | 내용 | 평가 항목 | 상태 |
 | --- | --- | --- | --- |
 | 0 | 디자인 방향(코드 PR 아님): 디자인 스킬로 새 시각 방향을 찾고, 토큰 값 초안과 세 단계 미리보기를 만든다 | | 방향 결정(2026-12-06, 이번 주 얼굴들). 토큰 값은 PR 1에서 정한다 |
-| 1-1 | 화면 기반: 토큰 구조와 값, 글꼴, 화면 크기 단계(바꾸기, 기기에 저장), 공통 컴포넌트와 공통 상태, 화면 코드의 값 직접 쓰기를 막는 린트 규칙, 단위·화면 테스트 도구, 컴포넌트 미리보기 화면, Expo SDK 58로 올리기 | A-71~A-75 | 검토 대기 ([#34](https://github.com/ehlung/woorizip-rebuild/pull/34)) |
-| 1-2 | 데이터 기반: 공통 HTTP 계층, 토큰 저장(SecureStore), 401이면 재발급을 한 번만, TanStack Query, 오류 코드를 화면 처리로 바꾸는 표, 불러오기 실패를 공통 오류 상태로 보여 주는 장치, E2E 도구 | A-27, A-29, A-45, A-77 | 할 일 |
+| 1-1 | 화면 기반: 토큰 구조와 값, 글꼴, 화면 크기 단계(바꾸기, 기기에 저장), 공통 컴포넌트와 공통 상태, 화면 코드의 값 직접 쓰기를 막는 린트 규칙, 단위·화면 테스트 도구, 컴포넌트 미리보기 화면, Expo SDK 58로 올리기 | A-71~A-75 | 완료 ([#34](https://github.com/ehlung/woorizip-rebuild/pull/34), 2026-12-07) |
+| 1-2 | API 응답 필드 표시(서버): 응답 필드를 필수로, 비어 있을 수 있는 필드를 null 허용으로 명세에 표시하고 앱용 클라이언트를 다시 생성한다 | | 완료 ([#37](https://github.com/ehlung/woorizip-rebuild/pull/37), 2026-12-07) |
+| 1-3 | 데이터 기반: 공통 HTTP 계층, 토큰 저장(SecureStore), 401이면 재발급을 한 번만, TanStack Query, 오류 코드를 화면 처리로 바꾸는 표, 불러오기 실패를 공통 오류 상태로 보여 주는 장치 | A-27, A-29, A-45, A-77 | 할 일 |
+| 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 할 일 |
 | 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 할 일 |
 | 3 | 가입·로그인·비밀번호 재설정(화면 A-01~A-06, A-12~A-15) | A-76 | 할 일 |
 | 4 | 가족 만들기·참여·초대 코드 공유·가족 탭(화면 A-07~A-09, A-11, F-01) | | 할 일 |
@@ -84,6 +86,17 @@ apps/mobile (Expo Router 화면)
   - A-75: 단계를 바꾸면 같은 화면에서 본문 글자와 단추 높이가 바뀌는지, 고른 단계가 다음 실행에도 남는지 본다.
 - 2026-12-06 결과: 앱 테스트 36개(토큰 19, 린트 규칙 3, 화면 크기 단계 4, 공통 컴포넌트 10)가 통과하고, 타입 검사, 린트, expo-doctor 20개 검사가 통과했다. 대상을 일부러 망가뜨리면(없는 토큰 접근의 지시문 빼기, 규칙 끄기, 보조 글자색을 옅게, 작게 단계 터치 영역 44, 단계를 바꿔도 상태를 바꾸지 않기) 해당 테스트가 모두 실패했다. iOS 시뮬레이터(iPhone 17)에서 SDK 58 Expo Go로 홈과 미리보기 화면이 열리고 Pretendard로 그려지는 것을 확인했다.
 
+## PR 1-2: API 응답 필드 표시
+
+서버의 OpenAPI 명세에서 응답 스키마 22개(TokenResponse, AnswerCard 등)에 `required`가 없어, 앱용 생성 타입의 응답 필드가 모두 선택(`?`)으로 나왔다. 앱 코드가 필드마다 없는 경우를 처리해야 하고, 정말 비어 있을 수 있는 필드(분석 중인 답변의 요약 등)도 타입으로 구별되지 않는다. 요청 스키마는 검증 주석(`@NotBlank` 등)으로 `required`가 이미 있다.
+
+- 응답에만 쓰이는 스키마의 속성은 모두 `required`로 표시한다. 서버는 null인 필드도 키를 빼지 않고 `null`로 보낸다(Jackson 기본값. `ApiProblem`만 null을 뺀다). 요청 스키마는 바꾸지 않는다.
+- 비어 있을 수 있는 필드는 레코드 구성 요소에 `@Nullable`(JSpecify)을 달고, springdoc의 `springdoc.model-converters.java-nullable-property-customizer.enabled=true`로 명세 타입에 `null`을 더한다. springdoc 3.2.1 jar에서 확인한 동작: 이 설정은 기본으로 꺼져 있고, 이름이 `Nullable`인 주석이면 패키지와 관계없이 읽는다.
+- 서비스 코드에서 확인한 null이 올 수 있는 필드: AnswerCard와 AnswerDetail의 `summary`, `thumbnailUrl`(분석 전이거나 썸네일이 없을 때), DeletionPreview의 `nextOwnerNickname`, InvitePreview의 `ownerNickname`, MyAccount의 `family`. 답변 `title`은 비어 있으면 질문 문구로 채우고, 영상 주소는 원본 영상 키가 DB에서 NOT NULL이라 null이 오지 않는다.
+- 앱용 클라이언트를 다시 생성해, 필수 필드는 `?` 없이, null 허용 필드는 `string | null`처럼 나오는지 본다.
+- 확인: `OpenApiSpecTest`가 명세에서 TokenResponse의 필드가 모두 필수인지, AnswerCard의 `summary`가 null을 허용하고 `title`은 허용하지 않는지, MyAccount의 `family`가 null을 허용하는지, 요청 스키마(EditRequest)와 ApiProblem의 필수 목록이 그대로인지 본다.
+- 2026-12-07 결과: 응답 스키마 20개에 필수 목록이 생기고, 필수 목록이 없는 스키마는 요청 두 개(EditRequest, RegisterRequest)만 남았다. 다시 생성한 앱용 타입은 필수 필드가 `?` 없이, null 허용 필드가 `string | null`, `MyFamily | null`로 나온다. customizer를 빼거나 null 허용 설정을 끄면 명세 테스트가 실패했다. API 서버 테스트 253개 중 248개가 통과했다(5개는 실제 버킷 테스트라 건너뜀).
+
 ## 정한 것
 
 | 날짜 | 내용 | 이유 |
@@ -104,6 +117,8 @@ apps/mobile (Expo Router 화면)
 | 2026-12-06 | 단추는 화면 읽기 프로그램이 단추의 글자를 그대로 읽게 하고, 아이콘은 읽지 않게 한다 | 판단. 테스트에서 아이콘 글꼴의 문자가 단추 이름에 섞이는 것을 발견했다 |
 | 2026-12-06 | A-77(불러오기 실패 화면의 오류 상태)은 PR 1-2로 옮긴다 | 계획 변경. PR 1-1에서 오류 상태 컴포넌트와 다시 시도 단추는 만들고 테스트했지만, "불러오기에 실패한 화면"을 확인하려면 서버 데이터를 불러오는 장치(TanStack Query)가 있어야 한다. PR 1-2에서 불러오기 실패를 이 컴포넌트로 보여 주는 장치를 만들고 확인한다 |
 | 2026-12-06 | 앱 링크 주소의 scheme은 `woorizip`으로 둔다 | 판단. Expo Router가 운영 빌드에는 scheme이 있어야 한다고 경고했다. 알림을 눌러 화면 열기(PR 9)에서 쓴다 |
+| 2026-12-07 | E2E 도구는 Maestro로 한다 | 사용자 결정. Expo 문서가 E2E 예시로 다루는 도구가 Maestro이고("Run E2E tests on Expo Workflows with Maestro"), 흐름을 YAML로 쓰며 React Native의 testID를 `id`로 찾는다(Maestro 문서 "React Native"). CLI는 오픈소스다. Detox는 Expo 연동을 커뮤니티에 맡기고 있고("Expo integration with Detox is entirely a community-driven effort"), 공식으로 확인한 범위가 React Native 0.77~0.84라 이 앱(0.88)은 범위 밖이다(Detox 문서 "Environment Setup"). 무료 CLI를 GitHub Actions에서 돌리는 공식 예시는 없어 PR 1-4에서 직접 구성하며 확인한다. 공개 저장소라 GitHub의 표준 실행기(macOS 포함)는 무료다(GitHub 문서 "GitHub Actions billing") |
+| 2026-12-07 | PR 1-2를 셋으로 나눈다. 1-2는 API 응답 필드 표시(서버), 1-3은 데이터 기반, 1-4는 E2E 도구다 | 사용자 결정. E2E는 앱 빌드와 시뮬레이터·에뮬레이터 CI가 따로 필요해 성격이 다르다. 응답 필드 표시는 1-3부터 모든 화면 PR이 쓰는 타입이라 먼저 고친다 |
 
 ## 남은 일
 

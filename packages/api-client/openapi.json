@@ -1192,15 +1192,16 @@
             "format" : "int64"
           },
           "summary" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "thumbnailUrl" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "title" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "analysisStatus", "answerId", "author", "createdAt", "mine", "reactionCount", "summary", "thumbnailUrl", "title" ]
       },
       "AnswerDetail" : {
         "type" : "object",
@@ -1233,13 +1234,13 @@
             }
           },
           "summary" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "summaryEdited" : {
             "type" : "boolean"
           },
           "thumbnailUrl" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "title" : {
             "type" : "string"
@@ -1258,7 +1259,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "analysisStatus", "answerId", "author", "createdAt", "mine", "questionText", "reactions", "summary", "summaryEdited", "thumbnailUrl", "title", "titleEdited", "updatedAt", "videoUrl", "weekNumber" ]
       },
       "ApiFieldError" : {
         "type" : "object",
@@ -1325,7 +1327,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "answerCount", "answeredByMe", "assignedAt", "text", "weekNumber" ]
       },
       "Author" : {
         "type" : "object",
@@ -1337,7 +1340,8 @@
           "nickname" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "memberId", "nickname" ]
       },
       "CompletedUpload" : {
         "type" : "object",
@@ -1354,7 +1358,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "analysisStatus", "answerId", "weekNumber" ]
       },
       "CreateFamilyRequest" : {
         "type" : "object",
@@ -1391,9 +1396,10 @@
             "type" : "boolean"
           },
           "nextOwnerNickname" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "answerCount", "deletesFamily", "nextOwnerNickname" ]
       },
       "EditRequest" : {
         "type" : "object",
@@ -1439,7 +1445,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "createdAt", "familyId", "inviteCode", "name" ]
       },
       "FormField" : {
         "type" : "object",
@@ -1450,7 +1457,8 @@
           "value" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "name", "value" ]
       },
       "InvitePreview" : {
         "type" : "object",
@@ -1466,9 +1474,10 @@
             "type" : "boolean"
           },
           "ownerNickname" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "familyName", "memberCount", "myNicknameTaken", "ownerNickname" ]
       },
       "IssueRequest" : {
         "type" : "object",
@@ -1494,7 +1503,8 @@
           "upload" : {
             "$ref" : "#/components/schemas/UploadForm"
           }
-        }
+        },
+        "required" : [ "retake", "sessionId", "upload" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -1536,13 +1546,18 @@
             "type" : "string",
             "enum" : [ "OWNER", "MEMBER" ]
           }
-        }
+        },
+        "required" : [ "memberId", "nickname", "role" ]
       },
       "MyAccount" : {
         "type" : "object",
         "properties" : {
           "family" : {
-            "$ref" : "#/components/schemas/MyFamily"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/MyFamily"
+            }, {
+              "type" : "null"
+            } ]
           },
           "nickname" : {
             "type" : "string"
@@ -1555,7 +1570,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "family", "nickname", "screenSize", "userId" ]
       },
       "MyFamily" : {
         "type" : "object",
@@ -1567,7 +1583,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "familyId", "name" ]
       },
       "ReactionGroup" : {
         "type" : "object",
@@ -1589,7 +1606,8 @@
             "type" : "string",
             "enum" : [ "LOVE", "LAUGH", "TOUCHED", "CLAP" ]
           }
-        }
+        },
+        "required" : [ "count", "members", "mine", "type" ]
       },
       "Reactor" : {
         "type" : "object",
@@ -1601,7 +1619,8 @@
           "nickname" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "memberId", "nickname" ]
       },
       "RefreshRequest" : {
         "type" : "object",
@@ -1685,7 +1704,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "accessToken", "accessTokenExpiresAt", "refreshToken", "refreshTokenExpiresAt", "userId" ]
       },
       "UploadForm" : {
         "type" : "object",
@@ -1703,7 +1723,8 @@
           "url" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "expiresAt", "fields", "url" ]
       },
       "VerifyEmailCodeRequest" : {
         "type" : "object",
@@ -1732,7 +1753,8 @@
           "signupToken" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "expiresAt", "signupToken" ]
       },
       "VerifyResetCodeRequest" : {
         "type" : "object",
@@ -1761,7 +1783,8 @@
           "resetToken" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "expiresAt", "resetToken" ]
       },
       "WeeklyQuestion" : {
         "type" : "object",
@@ -1777,7 +1800,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "assignedAt", "text", "weekNumber" ]
       }
     },
     "securitySchemes" : {

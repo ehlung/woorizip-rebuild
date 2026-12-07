@@ -28,20 +28,22 @@ export const AnswerCardAnalysisStatus = {
 } as const;
 
 export interface Author {
-  memberId?: number;
-  nickname?: string;
+  memberId: number;
+  nickname: string;
 }
 
 export interface AnswerCard {
-  analysisStatus?: AnswerCardAnalysisStatus;
-  answerId?: number;
-  author?: Author;
-  createdAt?: string;
-  mine?: boolean;
-  reactionCount?: number;
-  summary?: string;
-  thumbnailUrl?: string;
-  title?: string;
+  analysisStatus: AnswerCardAnalysisStatus;
+  answerId: number;
+  author: Author;
+  createdAt: string;
+  mine: boolean;
+  reactionCount: number;
+  /** @nullable */
+  summary: string | null;
+  /** @nullable */
+  thumbnailUrl: string | null;
+  title: string;
 }
 
 export type AnswerDetailAnalysisStatus = typeof AnswerDetailAnalysisStatus[keyof typeof AnswerDetailAnalysisStatus];
@@ -54,8 +56,8 @@ export const AnswerDetailAnalysisStatus = {
 } as const;
 
 export interface Reactor {
-  memberId?: number;
-  nickname?: string;
+  memberId: number;
+  nickname: string;
 }
 
 export type ReactionGroupType = typeof ReactionGroupType[keyof typeof ReactionGroupType];
@@ -69,28 +71,30 @@ export const ReactionGroupType = {
 } as const;
 
 export interface ReactionGroup {
-  count?: number;
-  members?: Reactor[];
-  mine?: boolean;
-  type?: ReactionGroupType;
+  count: number;
+  members: Reactor[];
+  mine: boolean;
+  type: ReactionGroupType;
 }
 
 export interface AnswerDetail {
-  analysisStatus?: AnswerDetailAnalysisStatus;
-  answerId?: number;
-  author?: Author;
-  createdAt?: string;
-  mine?: boolean;
-  questionText?: string;
-  reactions?: ReactionGroup[];
-  summary?: string;
-  summaryEdited?: boolean;
-  thumbnailUrl?: string;
-  title?: string;
-  titleEdited?: boolean;
-  updatedAt?: string;
-  videoUrl?: string;
-  weekNumber?: number;
+  analysisStatus: AnswerDetailAnalysisStatus;
+  answerId: number;
+  author: Author;
+  createdAt: string;
+  mine: boolean;
+  questionText: string;
+  reactions: ReactionGroup[];
+  /** @nullable */
+  summary: string | null;
+  summaryEdited: boolean;
+  /** @nullable */
+  thumbnailUrl: string | null;
+  title: string;
+  titleEdited: boolean;
+  updatedAt: string;
+  videoUrl: string;
+  weekNumber: number;
 }
 
 export interface ApiFieldError {
@@ -145,11 +149,11 @@ export interface ApiProblem {
 }
 
 export interface ArchivedQuestion {
-  answerCount?: number;
-  answeredByMe?: boolean;
-  assignedAt?: string;
-  text?: string;
-  weekNumber?: number;
+  answerCount: number;
+  answeredByMe: boolean;
+  assignedAt: string;
+  text: string;
+  weekNumber: number;
 }
 
 export type CompletedUploadAnalysisStatus = typeof CompletedUploadAnalysisStatus[keyof typeof CompletedUploadAnalysisStatus];
@@ -162,9 +166,9 @@ export const CompletedUploadAnalysisStatus = {
 } as const;
 
 export interface CompletedUpload {
-  analysisStatus?: CompletedUploadAnalysisStatus;
-  answerId?: number;
-  weekNumber?: number;
+  analysisStatus: CompletedUploadAnalysisStatus;
+  answerId: number;
+  weekNumber: number;
 }
 
 export type CreateFamilyRequestFirstQuestionWeek = typeof CreateFamilyRequestFirstQuestionWeek[keyof typeof CreateFamilyRequestFirstQuestionWeek];
@@ -189,9 +193,10 @@ export interface DeleteAccountRequest {
 }
 
 export interface DeletionPreview {
-  answerCount?: number;
-  deletesFamily?: boolean;
-  nextOwnerNickname?: string;
+  answerCount: number;
+  deletesFamily: boolean;
+  /** @nullable */
+  nextOwnerNickname: string | null;
 }
 
 export interface EditRequest {
@@ -216,22 +221,23 @@ export interface EmailCodeRequest {
 }
 
 export interface FamilyInfo {
-  createdAt?: string;
-  familyId?: number;
-  inviteCode?: string;
-  name?: string;
+  createdAt: string;
+  familyId: number;
+  inviteCode: string;
+  name: string;
 }
 
 export interface FormField {
-  name?: string;
-  value?: string;
+  name: string;
+  value: string;
 }
 
 export interface InvitePreview {
-  familyName?: string;
-  memberCount?: number;
-  myNicknameTaken?: boolean;
-  ownerNickname?: string;
+  familyName: string;
+  memberCount: number;
+  myNicknameTaken: boolean;
+  /** @nullable */
+  ownerNickname: string | null;
 }
 
 export interface IssueRequest {
@@ -240,15 +246,15 @@ export interface IssueRequest {
 }
 
 export interface UploadForm {
-  expiresAt?: string;
-  fields?: FormField[];
-  url?: string;
+  expiresAt: string;
+  fields: FormField[];
+  url: string;
 }
 
 export interface IssuedSession {
-  retake?: boolean;
-  sessionId?: string;
-  upload?: UploadForm;
+  retake: boolean;
+  sessionId: string;
+  upload: UploadForm;
 }
 
 export interface LoginRequest {
@@ -277,9 +283,9 @@ export const MemberInfoRole = {
 } as const;
 
 export interface MemberInfo {
-  memberId?: number;
-  nickname?: string;
-  role?: MemberInfoRole;
+  memberId: number;
+  nickname: string;
+  role: MemberInfoRole;
 }
 
 export type MyAccountScreenSize = typeof MyAccountScreenSize[keyof typeof MyAccountScreenSize];
@@ -292,15 +298,15 @@ export const MyAccountScreenSize = {
 } as const;
 
 export interface MyFamily {
-  familyId?: number;
-  name?: string;
+  familyId: number;
+  name: string;
 }
 
 export interface MyAccount {
-  family?: MyFamily;
-  nickname?: string;
-  screenSize?: MyAccountScreenSize;
-  userId?: number;
+  family: MyFamily | null;
+  nickname: string;
+  screenSize: MyAccountScreenSize;
+  userId: number;
 }
 
 export interface RefreshRequest {
@@ -351,11 +357,11 @@ export interface SignupRequest {
 }
 
 export interface TokenResponse {
-  accessToken?: string;
-  accessTokenExpiresAt?: string;
-  refreshToken?: string;
-  refreshTokenExpiresAt?: string;
-  userId?: number;
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
+  userId: number;
 }
 
 export interface VerifyEmailCodeRequest {
@@ -372,8 +378,8 @@ export interface VerifyEmailCodeRequest {
 }
 
 export interface VerifyEmailCodeResponse {
-  expiresAt?: string;
-  signupToken?: string;
+  expiresAt: string;
+  signupToken: string;
 }
 
 export interface VerifyResetCodeRequest {
@@ -390,14 +396,14 @@ export interface VerifyResetCodeRequest {
 }
 
 export interface VerifyResetCodeResponse {
-  expiresAt?: string;
-  resetToken?: string;
+  expiresAt: string;
+  resetToken: string;
 }
 
 export interface WeeklyQuestion {
-  assignedAt?: string;
-  text?: string;
-  weekNumber?: number;
+  assignedAt: string;
+  text: string;
+  weekNumber: number;
 }
 
 export type UnregisterPushDeviceParams = {

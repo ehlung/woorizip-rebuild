@@ -20,6 +20,7 @@ import com.woorizip.family.domain.MemberStatus;
 import com.woorizip.infra.db.AdvisoryLocks;
 import com.woorizip.user.domain.User;
 import com.woorizip.user.domain.UserRepository;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -142,7 +143,8 @@ public class FamilyInviteService {
 	 * 초대 코드로 들어갈 가족. 가족 이름, 방장 별명, 활성 구성원 수(화면 A-08).
 	 * @param myNicknameTaken 가입 때의 내 별명이 이 가족에 이미 있는지. 있으면 앱이 이 가족에서 쓸 다른 별명을 받는다
 	 */
-	public record InvitePreview(String familyName, String ownerNickname, int memberCount, boolean myNicknameTaken) {
+	public record InvitePreview(String familyName, @Nullable String ownerNickname, int memberCount,
+			boolean myNicknameTaken) {
 	}
 
 }

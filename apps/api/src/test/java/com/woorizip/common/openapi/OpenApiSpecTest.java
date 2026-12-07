@@ -1,7 +1,11 @@
 package com.woorizip.common.openapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
@@ -47,6 +51,26 @@ class OpenApiSpecTest {
 		// 오류 응답 형식과 오류 코드 목록이 명세에 들어가야 앱이 code를 타입으로 쓸 수 있다.
 		assertThat(spec).contains("\"ApiProblem\"").contains("\"EMAIL_CODE_EXPIRED\"").contains("\"default\"");
 		Files.writeString(SPEC_FILE, spec.endsWith("\n") ? spec : spec + "\n", StandardCharsets.UTF_8);
+	}
+
+	/**
+	 * 응답 필드는 모두 필수로 적고, 비어 있을 수 있는 필드(응답 레코드의 {@code @Nullable})만 null을 허용한다. 앱용
+	 * 클라이언트의 응답 타입이 선택 필드투성이가 되지 않게 하려는 것이다(docs/plans/app.md PR 1-2).
+	 */
+	@Test
+	void 응답_필드는_필수이고_비어_있을_수_있는_필드만_null을_허용한다() throws Exception {
+		String schemas = "$.components.schemas.";
+		this.mvc.perform(get("/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath(schemas + "TokenResponse.required", containsInAnyOrder("userId", "accessToken",
+					"accessTokenExpiresAt", "refreshToken", "refreshTokenExpiresAt")))
+			.andExpect(jsonPath(schemas + "AnswerCard.required", hasItems("title", "summary", "thumbnailUrl")))
+			.andExpect(jsonPath(schemas + "AnswerCard.properties.title.type").value("string"))
+			.andExpect(jsonPath(schemas + "AnswerCard.properties.summary.type", containsInAnyOrder("string", "null")))
+			.andExpect(jsonPath(schemas + "MyAccount.properties.family.oneOf[*].type", hasItem("null")))
+			// 요청 스키마는 검증 주석으로, 오류 응답은 null인 필드를 빼고 보내므로 따로 정한 필수 목록을 그대로 둔다.
+			.andExpect(jsonPath(schemas + "EditRequest.required").doesNotExist())
+			.andExpect(jsonPath(schemas + "ApiProblem.required", containsInAnyOrder("status", "code")));
 	}
 
 }

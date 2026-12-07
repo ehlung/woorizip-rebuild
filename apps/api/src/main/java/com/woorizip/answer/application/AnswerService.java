@@ -28,6 +28,7 @@ import com.woorizip.reaction.application.ReactionService.ReactionGroup;
 import com.woorizip.reaction.domain.ReactionRepository;
 import com.woorizip.question.domain.FamilyQuestion;
 import com.woorizip.question.domain.FamilyQuestionRepository;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -205,7 +206,8 @@ public class AnswerService {
 	 * @param mine 요청한 구성원이 쓴 답변인지
 	 * @param reactionCount 모든 종류를 더한 반응 수
 	 */
-	public record AnswerCard(long answerId, Author author, String title, String summary, String thumbnailUrl,
+	public record AnswerCard(long answerId, Author author, String title, @Nullable String summary,
+			@Nullable String thumbnailUrl,
 			AnalysisStatus analysisStatus, Instant createdAt, boolean mine, long reactionCount) {
 
 		static AnswerCard of(Answer answer, CurrentMember member, AnswerService service, long reactionCount) {
@@ -223,7 +225,8 @@ public class AnswerService {
 	 * @param reactions 네 종류 반응마다 수, 누른 구성원, 내가 눌렀는지
 	 */
 	public record AnswerDetail(long answerId, int weekNumber, String questionText, Author author, String title,
-			boolean titleEdited, String summary, boolean summaryEdited, String videoUrl, String thumbnailUrl,
+			boolean titleEdited, @Nullable String summary, boolean summaryEdited, String videoUrl,
+			@Nullable String thumbnailUrl,
 			AnalysisStatus analysisStatus, Instant createdAt, Instant updatedAt, boolean mine,
 			List<ReactionGroup> reactions) {
 
