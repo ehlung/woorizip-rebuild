@@ -29,7 +29,7 @@ dependencies {
 	// Boot 4.1.x에 맞는 springdoc은 3.1.x~3.2.x다 (springdoc FAQ 호환표).
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 	// S3: 업로드 확인(HeadObject)과 자격 증명. POST 방식 업로드 서명은 SDK가 지원하지 않아 직접 만든다(infra.storage).
-	implementation(platform("software.amazon.awssdk:bom:2.59.15"))
+	implementation(platform("software.amazon.awssdk:bom:2.59.16"))
 	implementation("software.amazon.awssdk:s3")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
