@@ -1,10 +1,10 @@
 # 현황
 
-기준일: 2026-12-07
+기준일: 2026-12-08
 
 ## 지금 하는 일
 
-0단계 구현 중이다. 가입·로그인은 PR 4개로 나눠 모두 병합했다([plans/auth.md](plans/auth.md)). 가족 기능도 PR 2개(가족 기반, 초대 코드로 참여)로 나눠 모두 병합했다([plans/family.md](plans/family.md)). 주간 질문 배정도 병합했다([plans/questions.md](plans/questions.md)). 답변 업로드와 보기는 계획한 PR 6개로 나눠 만들었다. 직접 만든 업로드 주소 서명이 실제 S3에서 크기, 형식, 경로, 만료 조건을 지키는 것을 개발용 버킷으로 확인했고, 업로드 PR(세션 발급, 완료 확인, 답변과 분석 작업 저장, 다시 찍기)을 병합했다. 답변 보기와 고치기, 답변 삭제와 저장소 정리(S3 파일은 삭제 작업이 재시도하며 지운다), 반응, 분석 작업 가져가기와 결과 반영(PR 4-1, 4-2, 내부 API는 운영에서 닫아 둠)도 병합했다. 답변 계획의 서버 작업은 모두 끝났다([plans/answers.md](plans/answers.md)). 푸시 알림도 PR 2개(기기와 발송 장치, 알림 네 가지)로 나눠 병합했다([plans/push.md](plans/push.md)). 두 번째 PR에서 호칭을 없애고 이름을 별명으로 바꿨다(사용자 결정, [plans/family.md](plans/family.md)). 회원 탈퇴도 PR 하나로 병합했다([plans/account-deletion.md](plans/account-deletion.md)). 지금은 앱 화면을 만든다([plans/app.md](plans/app.md)). 디자인 방향(이번 주 얼굴들)을 정했고, 첫 PR(화면 기반: 디자인 토큰, 화면 크기 단계, 공통 컴포넌트, Expo SDK 58)을 병합했다. 이어서 서버 API 명세의 응답 필드를 필수와 null 허용으로 구별해 표시하는 PR을 병합했다. 지금은 데이터 기반(공통 HTTP 계층, 토큰 저장과 재발급, TanStack Query, 오류 표)을 만든다. E2E 도구는 Maestro로 정했다. 출시 필수 항목(계정 삭제 요청 웹 페이지, 개인정보 처리방침)도 남았다. 작업 순서, 정한 것, 계획과 달라진 것은 `plans/`의 계획 문서에 적는다. 코드는 브랜치에서 작업하고 PR로 병합한다.
+0단계 구현 중이다. 가입·로그인은 PR 4개로 나눠 모두 병합했다([plans/auth.md](plans/auth.md)). 가족 기능도 PR 2개(가족 기반, 초대 코드로 참여)로 나눠 모두 병합했다([plans/family.md](plans/family.md)). 주간 질문 배정도 병합했다([plans/questions.md](plans/questions.md)). 답변 업로드와 보기는 계획한 PR 6개로 나눠 만들었다. 직접 만든 업로드 주소 서명이 실제 S3에서 크기, 형식, 경로, 만료 조건을 지키는 것을 개발용 버킷으로 확인했고, 업로드 PR(세션 발급, 완료 확인, 답변과 분석 작업 저장, 다시 찍기)을 병합했다. 답변 보기와 고치기, 답변 삭제와 저장소 정리(S3 파일은 삭제 작업이 재시도하며 지운다), 반응, 분석 작업 가져가기와 결과 반영(PR 4-1, 4-2, 내부 API는 운영에서 닫아 둠)도 병합했다. 답변 계획의 서버 작업은 모두 끝났다([plans/answers.md](plans/answers.md)). 푸시 알림도 PR 2개(기기와 발송 장치, 알림 네 가지)로 나눠 병합했다([plans/push.md](plans/push.md)). 두 번째 PR에서 호칭을 없애고 이름을 별명으로 바꿨다(사용자 결정, [plans/family.md](plans/family.md)). 회원 탈퇴도 PR 하나로 병합했다([plans/account-deletion.md](plans/account-deletion.md)). 지금은 앱 화면을 만든다([plans/app.md](plans/app.md)). 디자인 방향(이번 주 얼굴들)을 정했고, 첫 PR(화면 기반: 디자인 토큰, 화면 크기 단계, 공통 컴포넌트, Expo SDK 58)을 병합했다. 이어서 서버 API 명세의 응답 필드를 필수와 null 허용으로 구별해 표시하는 PR을 병합했다. 데이터 기반(공통 HTTP 계층, 토큰 저장과 재발급, TanStack Query, 오류 표)도 병합했다. 다음은 E2E 도구(Maestro)다. E2E 도구는 Maestro로 정했다. 출시 필수 항목(계정 삭제 요청 웹 페이지, 개인정보 처리방침)도 남았다. 작업 순서, 정한 것, 계획과 달라진 것은 `plans/`의 계획 문서에 적는다. 코드는 브랜치에서 작업하고 PR로 병합한다.
 
 ## 로드맵
 
