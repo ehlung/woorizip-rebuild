@@ -103,6 +103,7 @@ flowchart LR
 ```bash
 npm install                                 # 의존성 설치 (Node 24, .nvmrc)
 cd infra && docker compose up -d && cd ..   # 로컬 PostgreSQL
+cp apps/mobile/.env.example apps/mobile/.env   # 앱이 요청을 보낼 API 서버 주소 (처음 한 번)
 npm run mobile:start                        # 모바일 앱
 
 # API 서버 (JDK 25 필요)
@@ -113,13 +114,15 @@ apps/api/gradlew -p apps/api test           # 테스트 (Docker 필요). API 명
 npm run generate --workspace @woorizip/api-client
 ```
 
-모바일 앱은 Expo SDK 58입니다. 휴대폰의 Expo Go 앱이나 iOS 시뮬레이터로 열고, 개발 중에는 홈의 "컴포넌트 미리보기"에서 공통 컴포넌트를 작게, 보통, 크게로 바꿔 가며 볼 수 있습니다. 앱을 고친 뒤에는 CI와 같은 검사를 돌립니다.
+모바일 앱은 Expo SDK 58입니다. 휴대폰의 Expo Go 앱이나 iOS 시뮬레이터로 열고(휴대폰에서 열 때는 `apps/mobile/.env`의 서버 주소를 이 컴퓨터의 IP로 바꿉니다), 개발 중에는 홈의 "컴포넌트 미리보기"에서 공통 컴포넌트를 작게, 보통, 크게로 바꿔 가며 볼 수 있습니다. 앱을 고친 뒤에는 CI와 같은 검사를 돌립니다.
 
 ```bash
 npm run typecheck --workspace @woorizip/design-tokens   # 디자인 토큰 타입 검사
+npm run typecheck --workspace @woorizip/api-client      # API 클라이언트 타입 검사
+npm run typecheck --workspace @woorizip/core            # 쿼리 키와 오류 표 타입 검사
 npm run typecheck --workspace @woorizip/mobile          # 앱 타입 검사
 npm run lint --workspace @woorizip/mobile               # 린트 (색상 값, 간격 숫자 직접 쓰기 금지)
-npm test --workspace @woorizip/mobile                   # 앱과 디자인 토큰 테스트
+npm test --workspace @woorizip/mobile                   # 앱과 공유 패키지 테스트
 npm run doctor --workspace @woorizip/mobile             # Expo SDK와 패키지 버전 확인
 ```
 
