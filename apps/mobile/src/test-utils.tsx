@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ScreenSize } from '@woorizip/design-tokens';
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -19,4 +20,15 @@ export async function renderWithTheme(ui: ReactElement, initialStep?: ScreenSize
       </ScreenSizeProvider>
     </SafeAreaProvider>,
   );
+}
+
+/** 테스트용 QueryClient. 실패를 다시 시도하지 않아 오류 상태를 바로 본다(TanStack Query 문서 "Testing"). */
+export function createTestQueryClient(): QueryClient {
+  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+}
+
+/** renderWithTheme에 QueryClient를 더해 그린다. 테스트마다 새 QueryClient를 써서 서로 섞이지 않게 한다. */
+export async function renderWithQuery(ui: ReactElement, client: QueryClient = createTestQueryClient()) {
+  const result = await renderWithTheme(<QueryClientProvider client={client}>{ui}</QueryClientProvider>, 'medium');
+  return { ...result, client };
 }

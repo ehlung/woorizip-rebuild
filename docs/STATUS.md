@@ -1,10 +1,10 @@
 # 현황
 
-기준일: 2026-12-07
+기준일: 2026-12-08
 
 ## 지금 하는 일
 
-0단계 구현 중이다. 가입·로그인은 PR 4개로 나눠 모두 병합했다([plans/auth.md](plans/auth.md)). 가족 기능도 PR 2개(가족 기반, 초대 코드로 참여)로 나눠 모두 병합했다([plans/family.md](plans/family.md)). 주간 질문 배정도 병합했다([plans/questions.md](plans/questions.md)). 답변 업로드와 보기는 계획한 PR 6개로 나눠 만들었다. 직접 만든 업로드 주소 서명이 실제 S3에서 크기, 형식, 경로, 만료 조건을 지키는 것을 개발용 버킷으로 확인했고, 업로드 PR(세션 발급, 완료 확인, 답변과 분석 작업 저장, 다시 찍기)을 병합했다. 답변 보기와 고치기, 답변 삭제와 저장소 정리(S3 파일은 삭제 작업이 재시도하며 지운다), 반응, 분석 작업 가져가기와 결과 반영(PR 4-1, 4-2, 내부 API는 운영에서 닫아 둠)도 병합했다. 답변 계획의 서버 작업은 모두 끝났다([plans/answers.md](plans/answers.md)). 푸시 알림도 PR 2개(기기와 발송 장치, 알림 네 가지)로 나눠 병합했다([plans/push.md](plans/push.md)). 두 번째 PR에서 호칭을 없애고 이름을 별명으로 바꿨다(사용자 결정, [plans/family.md](plans/family.md)). 회원 탈퇴도 PR 하나로 병합했다([plans/account-deletion.md](plans/account-deletion.md)). 지금은 앱 화면을 만든다([plans/app.md](plans/app.md)). 디자인 방향(이번 주 얼굴들)을 정했고, 첫 PR(화면 기반: 디자인 토큰, 화면 크기 단계, 공통 컴포넌트, Expo SDK 58)을 병합했다. 이어서 서버 API 명세의 응답 필드를 필수와 null 허용으로 구별해 표시하는 PR을 병합했다. 다음은 데이터 기반이다. E2E 도구는 Maestro로 정했다. 출시 필수 항목(계정 삭제 요청 웹 페이지, 개인정보 처리방침)도 남았다. 작업 순서, 정한 것, 계획과 달라진 것은 `plans/`의 계획 문서에 적는다. 코드는 브랜치에서 작업하고 PR로 병합한다.
+0단계 구현 중이다. 가입·로그인은 PR 4개로 나눠 모두 병합했다([plans/auth.md](plans/auth.md)). 가족 기능도 PR 2개(가족 기반, 초대 코드로 참여)로 나눠 모두 병합했다([plans/family.md](plans/family.md)). 주간 질문 배정도 병합했다([plans/questions.md](plans/questions.md)). 답변 업로드와 보기는 계획한 PR 6개로 나눠 만들었다. 직접 만든 업로드 주소 서명이 실제 S3에서 크기, 형식, 경로, 만료 조건을 지키는 것을 개발용 버킷으로 확인했고, 업로드 PR(세션 발급, 완료 확인, 답변과 분석 작업 저장, 다시 찍기)을 병합했다. 답변 보기와 고치기, 답변 삭제와 저장소 정리(S3 파일은 삭제 작업이 재시도하며 지운다), 반응, 분석 작업 가져가기와 결과 반영(PR 4-1, 4-2, 내부 API는 운영에서 닫아 둠)도 병합했다. 답변 계획의 서버 작업은 모두 끝났다([plans/answers.md](plans/answers.md)). 푸시 알림도 PR 2개(기기와 발송 장치, 알림 네 가지)로 나눠 병합했다([plans/push.md](plans/push.md)). 두 번째 PR에서 호칭을 없애고 이름을 별명으로 바꿨다(사용자 결정, [plans/family.md](plans/family.md)). 회원 탈퇴도 PR 하나로 병합했다([plans/account-deletion.md](plans/account-deletion.md)). 지금은 앱 화면을 만든다([plans/app.md](plans/app.md)). 디자인 방향(이번 주 얼굴들)을 정했고, 첫 PR(화면 기반: 디자인 토큰, 화면 크기 단계, 공통 컴포넌트, Expo SDK 58)을 병합했다. 이어서 서버 API 명세의 응답 필드를 필수와 null 허용으로 구별해 표시하는 PR을 병합했다. 데이터 기반(공통 HTTP 계층, 토큰 저장과 재발급, TanStack Query, 오류 표)도 병합했다. 다음은 E2E 도구(Maestro)다. E2E 도구는 Maestro로 정했다. 출시 필수 항목(계정 삭제 요청 웹 페이지, 개인정보 처리방침)도 남았다. 작업 순서, 정한 것, 계획과 달라진 것은 `plans/`의 계획 문서에 적는다. 코드는 브랜치에서 작업하고 PR로 병합한다.
 
 ## 로드맵
 
@@ -26,7 +26,7 @@
 | [02-domain-and-problem.md](02-domain-and-problem.md) | 초안 완료 |
 | [ADR](adr/) | 20개 중 16개 채택(0001~0004, 0006~0011, 0014~0016, 0018~0020), 2개 제안(0005, 0012) |
 | [03-architecture.md](03-architecture.md) | 초안 완료. 미정 항목은 12장 |
-| [04-evaluation.md](04-evaluation.md) | 초안 완료 (assertion 91개 중 61개 통과, rubric 초안, 운영 지표 기준값 초안) |
+| [04-evaluation.md](04-evaluation.md) | 초안 완료 (assertion 91개 중 65개 통과, rubric 초안, 운영 지표 기준값 초안) |
 | [plans/](plans/) | 작업 단위별 계획과 진행. [가입·로그인](plans/auth.md)(완료), [가족](plans/family.md)(완료), [주간 질문](plans/questions.md)(완료), [답변](plans/answers.md)(완료), [푸시 알림](plans/push.md)(완료), [회원 탈퇴](plans/account-deletion.md)(완료), [앱 화면](plans/app.md)(진행 중) |
 | [product-ideas.md](product-ideas.md) | 계속 쓰고 싶게 만드는 기획 아이디어. 0단계 밖, 1차 피드백 뒤 방향 검토 때 고른다 |
 | [README.md](../README.md) | 새 구조에 맞게 다시 씀 |
@@ -37,12 +37,12 @@
 | 영역 | 상태 |
 | --- | --- |
 | 모노레포 | npm workspace 구성 |
-| `apps/mobile` | Expo SDK 58(React Native 0.88), Expo Router. 화면 크기 단계(바꾸기, 기기에 저장), 디자인 토큰을 쓰는 공통 컴포넌트와 공통 상태, 개발 빌드에서만 여는 컴포넌트 미리보기 화면. 화면은 임시 홈 하나. 테스트는 jest-expo와 React Native Testing Library, 린트는 ESLint(색상 값과 간격 숫자를 직접 쓰지 못하게 하는 규칙). CI가 타입 검사, 린트, 테스트, expo-doctor를 돌린다 |
+| `apps/mobile` | Expo SDK 58(React Native 0.88), Expo Router. 화면 크기 단계(바꾸기, 기기에 저장), 디자인 토큰을 쓰는 공통 컴포넌트와 공통 상태, 개발 빌드에서만 여는 컴포넌트 미리보기 화면. 서버 데이터는 TanStack Query로 다루고, 로그인 상태(refresh token은 SecureStore)를 앱 전체에 준다. 서버 주소는 `EXPO_PUBLIC_API_URL`(`apps/mobile/.env`). 화면은 임시 홈 하나. 테스트는 jest-expo와 React Native Testing Library, 린트는 ESLint(색상 값과 간격 숫자를 직접 쓰지 못하게 하는 규칙). CI가 타입 검사, 린트, 테스트, expo-doctor를 돌린다 |
 | `apps/api` | Spring Boot 4.1.3, Java 25, Gradle(Kotlin DSL). 사용자·가족·구성원 표(V1), 공통 오류 응답, 인증 규칙과 JWT(HS256). 가입·로그인·토큰 재발급·로그아웃·비밀번호 재설정 API, 메일 발송(로컬과 테스트는 가짜 발송), 내 계정 조회, 가족 만들기와 조회, 초대 코드로 참여, 가족 경로 권한 확인, 주간 질문 배정과 조회, 영상 답변 업로드(업로드 세션 발급, 완료 확인, 답변과 분석 작업 저장, 다시 찍기), 주차별 답변 목록과 상세(재생 주소), 제목·요약 수정, 답변 삭제와 S3 삭제 작업(재시도), 반응(남기기와 취소, 누른 사람, 반응 수), 분석 작업 가져가기와 결과 반영(워커용 내부 API, lease 만료와 재시도, 단계별 결과 반영과 기본값. 내부 API는 local과 test에서만 열림), 푸시 알림 기기 등록과 발송(Expo, 재시도, 영수증(push receipt) 확인과 무효 기기 정리. 로컬과 테스트는 가짜 발송), 회원 탈퇴(확인 정보, 비밀번호 재확인, 방장 넘기기와 가족 공간 삭제, 내 데이터와 계정 삭제, S3 파일은 삭제 작업) |
 | `apps/ai` | 비어 있음 |
-| `packages/api-client` | 서버의 OpenAPI 명세로 Orval이 요청 함수와 타입을 생성. 응답 필드는 필수로, 비어 있을 수 있는 필드는 null 허용으로 나온다. CI가 명세와 생성 코드가 최신인지 확인 |
+| `packages/api-client` | 서버의 OpenAPI 명세로 Orval이 요청 함수와 타입을 생성. 응답 필드는 필수로, 비어 있을 수 있는 필드는 null 허용으로 나온다. CI가 명세와 생성 코드가 최신인지 확인. 모든 요청이 거치는 공통 HTTP 계층(인증 헤더, 401이면 재발급을 한 번만, 재발급 거부 때 세션 끝내기) |
 | `packages/design-tokens` | 색상(대비 조합 계산), 단계별 크기, 글꼴(Pretendard), 모서리, 선 굵기 토큰 |
-| `packages/core` | 패키지 뼈대만 있음 |
+| `packages/core` | 쿼리 키, 서버 오류 코드마다 화면 문구와 다음 행동을 정한 오류 표 |
 | 로컬 인프라 | Docker Compose로 PostgreSQL(pgvector) 구성. S3는 개발용 버킷 `woorizip-dev-videos`(서울)를 쓰고, 로컬에서는 IAM 사용자 `woorizip-dev`로 `aws login`을 해서 접근한다 (ADR 0016, [plans/answers.md](plans/answers.md)) |
 
 ## 기능 단계와 진행 상태
@@ -72,7 +72,7 @@
 | | 주차별 보관함 | 구현 (서버: 질문 목록에 답변 수와 내 답변 여부, 주차별 답변 목록. 앱 화면은 아직) |
 | 알림 | 푸시 알림 (새 질문, 가족 답변, 내 답변 분석 완료·실패) | 구현 (서버: 기기 등록과 해제, 알림 네 가지와 다시 찍기 알림(10분 뒤), Expo 발송과 재시도, 무효 기기 정리. 실제 Expo 발송 확인과 앱 화면은 아직) |
 | 화면 | 화면 크기 3단계 구조와 선택 | 구현 (단계별 토큰, 바꾸기와 기기 저장, 미리보기 화면. 가입과 내 정보의 선택 화면, 계정에 저장은 아직) |
-| | 공통 상태 (로딩, 빈 화면, 오류) | 구현 (공통 컴포넌트와 오류 상태의 다시 시도. 불러오기 실패와 잇는 것은 앱 데이터 기반 PR) |
+| | 공통 상태 (로딩, 빈 화면, 오류) | 구현 (공통 컴포넌트, 불러오는 화면의 공통 틀이 불러오기 실패를 오류 문구와 다시 시도로 보여 줌) |
 | 출시 필수 | 계정 삭제 요청 웹 페이지 | 미착수 |
 | | 개인정보 처리방침 | 미착수 |
 | 결정 | AI 제공자 선택 (STT, 요약) | 후보 선별 완료, 품질 평가 전 ([ADR 0012](adr/0012-ai-provider.md)) |

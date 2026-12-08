@@ -6,6 +6,7 @@ export { Chip } from './Chip';
 export { ConfirmDialog } from './ConfirmDialog';
 export { Header } from './Header';
 export { IconButton } from './IconButton';
+export { QueryView } from './QueryView';
 export { Screen } from './Screen';
 export { AnalyzingState, EmptyState, ErrorState, LoadingState } from './StateView';
 export { TextField } from './TextField';

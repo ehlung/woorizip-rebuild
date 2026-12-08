@@ -51,12 +51,17 @@ jobs:
       # A-71: 없는 토큰을 쓰면 타입 검사에서 실패한다.
       - name: 디자인 토큰 타입 검사
         run: npm run typecheck --workspace @woorizip/design-tokens
+      - name: 공유 패키지 타입 검사
+        run: |
+          npm run typecheck --workspace @woorizip/api-client
+          npm run typecheck --workspace @woorizip/core
+      # A-27: 생성 타입에 없는 필드나 null일 수 있는 필드를 확인 없이 쓰면 실패한다(src/__typecheck__).
       - name: 앱 타입 검사
         run: npm run typecheck --workspace @woorizip/mobile
       # A-72: 화면 코드에 색상 값이나 간격 숫자를 직접 쓰면 실패한다.
       - name: 앱 린트
         run: npm run lint --workspace @woorizip/mobile
-      # A-73~A-75와 공통 컴포넌트 테스트. 토큰 테스트도 앱의 jest 설정으로 함께 돈다.
+      # A-29, A-45, A-73~A-75, A-77과 공통 컴포넌트 테스트. 공유 패키지(토큰, API 클라이언트, core) 테스트도 앱의 jest 설정으로 함께 돈다.
       - name: 앱 테스트
         run: npm test --workspace @woorizip/mobile -- --ci
       # Expo SDK가 기대하는 버전과 다르거나 같은 네이티브 모듈이 두 벌 깔리면 실패한다.
