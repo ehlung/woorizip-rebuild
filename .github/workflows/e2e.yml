@@ -1,0 +1,145 @@
+# 앱의 출시용 빌드(Release)를 iOS 시뮬레이터와 Android 에뮬레이터에 설치하고 Maestro 흐름(apps/mobile/e2e/flows)을 돌린다
+# (docs/plans/app.md PR 1-4).
+#
+# api.yml, mobile.yml과 같은 이유로 workflow는 모든 PR에서 실행하고, 앱과 관계없는 변경이면 job을 건너뛴다.
+# 처음에는 필수 검사로 두지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다(사용자 결정, 2026-12-08).
+name: e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  # 로컬과 같은 버전으로 고정한다. 공식 설치 스크립트가 이 값을 읽는다.
+  MAESTRO_VERSION: 2.13.0
+  # 첫 흐름은 서버를 부르지 않는다. 서버를 부르는 흐름이 생기면 CI에서 API 서버를 띄우고 이 주소를 맞춘다.
+  EXPO_PUBLIC_API_URL: http://localhost:8080
+
+jobs:
+  changes:
+    name: e2e-changes
+    runs-on: ubuntu-latest
+    outputs:
+      mobile: ${{ steps.diff.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: 앱 변경 여부 확인
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(apps/mobile/|packages/(design-tokens|core|api-client)/|package(-lock)?\.json$|\.nvmrc$|\.github/workflows/e2e\.yml$)'; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mobile=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ios:
+    name: e2e-ios
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    # Expo SDK 58은 Xcode 26.4 이상이 필요하다. macOS 26 이미지의 기본 Xcode는 26.6이다(runner-images의 macos-26-arm64 목록).
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: 의존성 설치
+        working-directory: .
+        run: npm ci
+      - name: Maestro 설치
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: 출시용 빌드
+        run: sh e2e/build.sh ios
+      - name: 시뮬레이터를 켜고 앱 설치
+        run: |
+          device=$(xcrun simctl list devices available --json \
+            | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl install "$device" ios/build/Build/Products/Release-iphonesimulator/zip.app
+      - name: E2E 흐름
+        run: maestro test e2e/flows --format junit --output e2e-ios.xml
+      - name: 실패하면 Maestro 기록 올리기
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: maestro-ios
+          path: |
+            ~/.maestro/tests
+            apps/mobile/e2e-ios.xml
+          if-no-files-found: ignore
+
+  android:
+    name: e2e-android
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      # 에뮬레이터를 하드웨어 가속으로 돌린다(reactivecircus/android-emulator-runner README).
+      - name: KVM 켜기
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # React Native는 JDK 17을 권한다(React Native 문서 "Set Up Your Environment").
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: 의존성 설치
+        working-directory: .
+        run: npm ci
+      - name: Maestro 설치
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: 출시용 빌드
+        run: sh e2e/build.sh android
+        env:
+          # 에뮬레이터(x86_64)에 필요한 구조만 빌드해 시간을 줄인다.
+          ANDROID_ARCHITECTURES: x86_64
+      - name: 에뮬레이터에서 E2E 흐름
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          working-directory: apps/mobile
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            maestro test e2e/flows --format junit --output e2e-android.xml
+      - name: 실패하면 Maestro 기록 올리기
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: maestro-android
+          path: |
+            ~/.maestro/tests
+            apps/mobile/e2e-android.xml
+          if-no-files-found: ignore

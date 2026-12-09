@@ -27,7 +27,7 @@ apps/mobile (Expo Router 화면)
 | 1-1 | 화면 기반: 토큰 구조와 값, 글꼴, 화면 크기 단계(바꾸기, 기기에 저장), 공통 컴포넌트와 공통 상태, 화면 코드의 값 직접 쓰기를 막는 린트 규칙, 단위·화면 테스트 도구, 컴포넌트 미리보기 화면, Expo SDK 58로 올리기 | A-71~A-75 | 완료 ([#34](https://github.com/ehlung/woorizip-rebuild/pull/34), 2026-12-07) |
 | 1-2 | API 응답 필드 표시(서버): 응답 필드를 필수로, 비어 있을 수 있는 필드를 null 허용으로 명세에 표시하고 앱용 클라이언트를 다시 생성한다 | | 완료 ([#37](https://github.com/ehlung/woorizip-rebuild/pull/37), 2026-12-07) |
 | 1-3 | 데이터 기반: 공통 HTTP 계층, 토큰 저장(SecureStore), 401이면 재발급을 한 번만, TanStack Query, 오류 코드를 화면 처리로 바꾸는 표, 불러오기 실패를 공통 오류 상태로 보여 주는 장치 | A-27, A-29, A-45, A-77 | 완료 ([#38](https://github.com/ehlung/woorizip-rebuild/pull/38), 2026-12-08) |
-| 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 할 일 |
+| 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 진행 중 |
 | 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 할 일 |
 | 3 | 가입·로그인·비밀번호 재설정(화면 A-01~A-06, A-12~A-15) | A-76 | 할 일 |
 | 4 | 가족 만들기·참여·초대 코드 공유·가족 탭(화면 A-07~A-09, A-11, F-01) | | 할 일 |
@@ -124,6 +124,24 @@ apps/mobile (Expo Router 화면)
 - 테스트 위치: API 클라이언트와 core의 테스트도 앱의 jest 설정(`roots`)으로 함께 돈다. 디자인 토큰 테스트와 같은 방식이다.
 - 2026-12-07 결과: 앱 테스트 59개(공유 패키지 포함)와 API 서버의 서비스 주소 테스트가 통과하고, 네 패키지의 타입 검사, 린트, expo-doctor 20개 검사가 통과했다. 대상을 일부러 망가뜨리면 해당 테스트가 실패했다. 재발급을 한 번만 보내는 장치를 빼면 A-45 테스트가 세 번 모두 실패했고(재발급 5번), 오류 상태를 그리지 않으면 A-77, 앱과 서버 코드에 주소 문자열을 넣으면 A-29가 실패했다. A-27은 타입 검사 고정 파일의 지시문을 빼거나, 명세에서 AnswerCard의 `title` 이름을 바꿔 클라이언트를 다시 생성하면 앱 타입 검사가 실패했다. iOS 시뮬레이터(iPhone 17)에서 SDK 58 Expo Go로 앱이 오류 없이 켜졌다. 실제 서버와 주고받는 확인은 첫 화면이 서버를 부르는 PR 3에서 한다.
 
+## PR 1-4: E2E 도구
+
+```txt
+출시용 빌드 (JS가 앱 안에 들어가 Metro 없이 돈다)
+  iOS: expo prebuild -> xcodebuild (Release, 시뮬레이터용 .app) -> 시뮬레이터에 설치
+  Android: expo prebuild -> gradle assembleRelease (.apk) -> 에뮬레이터에 설치
+-> Maestro가 apps/mobile/e2e의 흐름(YAML)을 돌린다 (appId: com.woorizip.app)
+CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 Android(Linux 실행기)
+```
+
+- 앱 식별자: iOS `bundleIdentifier`와 Android `package`를 `com.woorizip.app`으로 정한다. Apple은 빌드를 올린 뒤에는 번들 ID를 바꿀 수 없고(App Store Connect 도움말 "App information"), Google Play는 application ID를 바꾸면 다른 앱으로 본다(Android 문서 "Configure the app module"). App Store 안에서 겹치는지는 유료 Apple Developer 계정으로 번들 ID를 등록할 때 확인된다.
+- 빌드: `npx expo prebuild`가 ios, android 폴더를 만들고(이미 `.gitignore`에 있음), 그 폴더로 출시용 빌드를 만든다. Expo 문서는 이 빌드가 서명되지 않아 스토어에 낼 수 없다고 한다("Local app development"). E2E에는 충분하다.
+- 첫 흐름: 앱을 켜면 홈의 서비스 이름과 안내 문구가 보인다. 출시용 빌드라 개발용 미리보기 단추는 없다. 가입부터 답변까지의 흐름(A-01)은 PR 3부터 화면이 생길 때마다 늘린다.
+- CI: 앱이 바뀐 PR마다 돌리되, 처음에는 필수 검사로 두지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다. ADR 0016은 앱 화면 테스트를 테스트 배포 전 로컬에서만 돌리기로 했으므로, 바뀐 규칙은 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다.
+- Android는 빌드할 CPU 구조를 고를 수 있게 한다(`ANDROID_ARCHITECTURES`, Gradle의 `-PreactNativeArchitectures`). CI는 에뮬레이터 구조(x86_64)만, Apple Silicon 컴퓨터는 arm64-v8a만 빌드한다.
+- 로컬: Maestro CLI(Homebrew), CocoaPods(iOS 빌드에 필요), Android SDK 명령줄 도구와 에뮬레이터를 설치한다. Android 빌드는 JDK 17로 한다(React Native 문서 "Set Up Your Environment"는 JDK 17을 권하고 더 높은 버전은 문제가 생길 수 있다고 한다). 설치 명령은 루트 README에 있다.
+- 2026-12-09 결과: 같은 흐름이 iOS 시뮬레이터(iPhone 17, Xcode 27.2)와 Android 에뮬레이터(API 34, arm64-v8a)에서 통과했다. 흐름의 기대 문구를 화면에 없는 글자로 바꾸면 실패했다. 처음 빌드는 iOS가 약 5분, Android가 33분(CPU 구조 네 가지, CMake 등 내려받기 포함) 걸렸다. Android를 arm64-v8a 하나만 다시 빌드하면 2분 12초였고(내려받은 도구는 다시 씀), APK에는 그 구조의 라이브러리만 들어갔다. CI에서 걸리는 시간과 안정성은 이 PR의 첫 실행으로 본다.
+
 ## 정한 것
 
 | 날짜 | 내용 | 이유 |
@@ -150,6 +168,12 @@ apps/mobile (Expo Router 화면)
 | 2026-12-07 | 재발급이 실패해도 서버가 refresh token을 거부했을 때(400, 401)만 토큰을 지우고 로그인 화면으로 보낸다. 연결 실패와 서버 오류(5xx, 429)면 토큰을 그대로 두고 오류를 보여 준다 | 판단. ADR 0009의 "재발급이 실패하면 로그인 화면으로 보낸다"를 서버가 거부한 경우로 읽었다. 잠깐 연결이 끊겼다고 로그아웃되면 연세 많은 사용자가 다시 로그인하지 못할 수 있다(ADR 0009 판단 기준 3, ADR 0019와 같은 이유) |
 | 2026-12-07 | 불러오기는 연결 실패와 서버 오류(5xx)만 두 번까지 다시 시도하고, 4xx와 변경 요청(mutation)은 자동으로 다시 보내지 않는다 | 판단. 4xx는 다시 보내도 같은 답이 온다. 변경 요청을 자동으로 다시 보내면 같은 일이 두 번 될 수 있다. TanStack Query의 기본값은 불러오기 실패를 모두 세 번 다시 시도한다(TanStack Query 문서 "Query Retries") |
 | 2026-12-07 | 오류 표의 문구는 서버 `ErrorCode`의 문구를 앱 말투(해요체)로 옮기고, 다음 행동은 다시 시도, 다시 로그인, 입력 고치기 셋으로 나눈다. 문구는 화면 PR에서 실제 화면에 놓아 보고 고친다 | 판단. 문구의 뜻은 서버와 같게 두고 말투만 앱에 맞춘다. 오류 상태에는 항상 다음 행동을 보여 준다(ADR 0015) |
+| 2026-12-08 | 앱 식별자는 `com.woorizip.app`이다 | 사용자 결정. 기존 팀 프로젝트는 웹 앱이라 쓰던 값이 없고, 팀원 누구도 이 이름을 쓰지 않는다. `com.`은 필수가 아니고, 도메인을 거꾸로 쓰는 관례에서 흔한 모양이다 |
+| 2026-12-08 | E2E는 출시용 빌드(Release)를 직접 만들어 시뮬레이터와 에뮬레이터에 설치하고 돌린다 | 사용자 결정. JS가 앱 안에 들어가 Metro 없이 돌아 실제 앱과 가장 가깝다. Expo Go에서 여는 방법은 빌드가 없어 빠르지만 Expo Go 안에서 도는 앱이라 실제 앱과 다르고, 푸시처럼 Expo Go에서 안 되는 기능은 나중에 바꿔야 한다 |
+| 2026-12-08 | E2E CI는 앱이 바뀐 PR마다 돌리고, 처음에는 필수 검사로 두지 않는다 | 사용자 결정. E2E는 단위 테스트보다 느리고 흔들릴 수 있다. 몇 번 돌려 안정적이면 필수 검사로 올린다. ADR 0016과 달라 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다 |
+| 2026-12-08 | 이 컴퓨터에 Maestro와 Android SDK(명령줄 도구, 에뮬레이터)를 설치한다 | 사용자 결정. Android 흐름도 로컬에서 고치고 확인할 수 있다 |
+| 2026-12-09 | E2E 빌드 스크립트는 `expo prebuild` 뒤에 `package.json`을 원래대로 되돌린다 | 판단. prebuild가 `ios`, `android` 스크립트를 `expo start --ios`에서 `expo run:ios`로 바꾸는데, 이를 막는 옵션이 없다(`npx expo prebuild --help`). 개발할 때는 지금처럼 Expo Go로 연다 |
+| 2026-12-09 | Android SDK의 에뮬레이터는 SDK 안에 설치한 `cmdline-tools;latest`의 avdmanager로 만든다 | 겪은 문제. Homebrew로 설치한 avdmanager는 `~/Library/Android/sdk`에 받은 시스템 이미지를 찾지 못하고 "null"만 냈다. SDK 안의 avdmanager로는 만들어졌다 |
 
 ## 남은 일
 
@@ -157,7 +181,8 @@ apps/mobile (Expo Router 화면)
 - 화면 크기 단계를 계정에 저장(A-76): 가입 중 고르기는 PR 3, 내 정보에서 바꾸기는 PR 8에서 한다. 계정 설정을 저장하는 서버 API도 그때 더한다
 - 배치 토큰(ADR 0015의 `layout.gridColumns` 등): 단계마다 칸 수가 달라지는 화면이 아직 없어 만들지 않았다. 시점: PR 7(보관함)
 - 그림자와 움직임 토큰(03-architecture 10장): 지금 공통 컴포넌트는 쓰지 않는다. 시점: 그림자나 움직임을 처음 쓰는 화면 PR
-- Android 에뮬레이터에서 로컬 API 서버 주소: 에뮬레이터는 컴퓨터의 localhost에 바로 닿지 않는다고 알고 있지만 공식 문서로 확인하지 못했다. 시점: PR 1-4(E2E)에서 Android 에뮬레이터를 쓸 때 확인하고 `.env.example`에 적는다
+- Android 에뮬레이터에서 로컬 API 서버 주소: 에뮬레이터는 컴퓨터의 localhost에 바로 닿지 않는다고 알고 있지만 공식 문서로 확인하지 못했다. PR 1-4의 첫 흐름은 서버를 부르지 않아 확인하지 못했다. 시점: 서버를 부르는 첫 흐름이 생기는 PR 3에서 확인하고 `.env.example`에 적는다
+- E2E를 필수 검사로 올릴지: CI 실행 시간과 흔들림을 보고 정한다. 시점: PR 3을 병합하기 전에 사용자에게 묻는다(ADR 0021)
 - npm audit의 남은 22건(모두 보통):
   - 테스트 도구(jest, jest-expo) 아래의 glob 19건은 앱 번들에 들어가지 않는다. npm이 제안하는 고침은 jest를 30.4.2로, jest-expo를 56.0.0으로 바꾸는 것이고, jest-expo 56은 SDK 58이 기대하는 버전(~58.0.16)이 아니라 받지 않는다. 시점: jest-expo가 고친 glob을 쓰는 버전을 내면 `npx expo install --fix`로 받는다
   - expo, @expo/fingerprint, minimatch 3건은 npm이 expo 52로 내리라고 해서 받지 않는다(auth.md와 같은 판단). 시점: Expo가 고친 버전을 내면

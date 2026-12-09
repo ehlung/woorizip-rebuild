@@ -126,6 +126,37 @@ npm test --workspace @woorizip/mobile                   # 앱과 공유 패키�
 npm run doctor --workspace @woorizip/mobile             # Expo SDK와 패키지 버전 확인
 ```
 
+E2E 테스트는 Maestro로 출시용 빌드(Release)를 시뮬레이터나 에뮬레이터에 설치해 돌립니다. 처음 한 번 도구를 설치합니다. Android 빌드는 JDK 17로 합니다.
+
+```bash
+brew tap mobile-dev-inc/tap
+brew trust --formula mobile-dev-inc/tap/maestro
+brew install mobile-dev-inc/tap/maestro         # Maestro (Java 17 이상 필요)
+brew install cocoapods                           # iOS 빌드
+brew install --cask android-commandlinetools     # Android SDK 명령줄 도구
+
+# Android SDK 위치와 JDK. 셸 설정(~/.zshrc 등)에 넣어 둡니다.
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
+sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+sdkmanager --sdk_root="$ANDROID_HOME" "cmdline-tools;latest" "platform-tools" "emulator" "platforms;android-37.0" \
+  "build-tools;36.0.0" "system-images;android-34;google_apis;arm64-v8a"
+# 에뮬레이터는 SDK 안의 avdmanager로 만듭니다. Homebrew의 avdmanager는 이 SDK의 이미지를 찾지 못했습니다.
+"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n woorizip-api34 \
+  -k "system-images;android-34;google_apis;arm64-v8a" -d pixel_7
+emulator -avd woorizip-api34                     # 에뮬레이터 켜기
+```
+
+```bash
+cd apps/mobile
+sh e2e/build.sh ios                              # iOS 시뮬레이터용 출시용 빌드
+xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/zip.app
+ANDROID_ARCHITECTURES=arm64-v8a sh e2e/build.sh android   # Android 출시용 빌드 (APK, 에뮬레이터 구조만)
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+maestro test e2e/flows                           # 켜져 있는 시뮬레이터나 에뮬레이터에서 흐름 실행
+```
+
 로컬(`local` 프로필)은 메일을 실제로 보내지 않습니다. 가입 인증 코드와 비밀번호 재설정 코드는 API 서버 로그의 "가짜 메일 발송"에서 확인합니다.
 
 영상 업로드는 로컬에서도 개발용 S3 버킷을 씁니다. AWS CLI(2.32.0 이상)로 로그인한 뒤 같은 프로필로 서버를 켭니다. 로그인하지 않아도 서버는 켜지고, 업로드 요청만 실패합니다. 개발용 버킷과 계정은 [답변 작업 계획](docs/plans/answers.md)에 있습니다.
