@@ -123,7 +123,7 @@ npm run typecheck --workspace @woorizip/core            # 쿼리 키와 오류 �
 npm run typecheck --workspace @woorizip/mobile          # 앱 타입 검사
 npm run lint --workspace @woorizip/mobile               # 린트 (색상 값, 간격 숫자 직접 쓰기 금지)
 npm test --workspace @woorizip/mobile                   # 앱과 공유 패키지 테스트
-npm run doctor --workspace @woorizip/mobile             # Expo SDK와 패키지 버전 확인
+npm run doctor --workspace @woorizip/mobile             # Expo SDK와 패키지 버전 확인 (Expo의 새 패치도 알려 줌. CI는 EXPO_OFFLINE=1로 설치된 SDK 기준만 봄)
 ```
 
 E2E 테스트는 Maestro로 출시용 빌드(Release)를 시뮬레이터나 에뮬레이터에 설치해 돌립니다. 처음 한 번 도구를 설치합니다. Android 빌드는 JDK 17로 합니다.

@@ -11,6 +11,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# 같은 브랜치에 새 커밋이 오면 이전 실행을 취소한다. 출시용 빌드가 오래 걸려 실행기 시간을 아낀다.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   # 로컬과 같은 버전으로 고정한다. 공식 설치 스크립트가 이 값을 읽는다.
   MAESTRO_VERSION: 2.13.0
@@ -27,6 +32,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # 앱이 실제로 실행하는 코드가 바뀐 경우만 돌린다. 테스트 파일, 타입 검사 고정 파일, 린트와 테스트 설정, 문서만
+      # 바뀌면 건너뛴다(사용자 결정, 2026-12-09). 출시용 빌드가 오래 걸리기 때문이다.
       - id: diff
         name: 앱 변경 여부 확인
         env:
@@ -35,7 +42,9 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(apps/mobile/|packages/(design-tokens|core|api-client)/|package(-lock)?\.json$|\.nvmrc$|\.github/workflows/e2e\.yml$)'; then
+          elif git diff --name-only "$BASE_SHA" HEAD \
+            | grep -vE '(^|/)__tests__/|(^|/)__typecheck__/|-test\.(ts|tsx)$|^apps/mobile/(src/test-utils\.tsx|jest\.setup\.js|eslint\.config\.js|tsconfig\.json|\.env\.example)$' \
+            | grep -qE '^(apps/mobile/|packages/(design-tokens|core|api-client)/(src/|package\.json$)|package(-lock)?\.json$|\.nvmrc$|\.github/workflows/e2e\.yml$)'; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
           else
             echo "mobile=false" >> "$GITHUB_OUTPUT"

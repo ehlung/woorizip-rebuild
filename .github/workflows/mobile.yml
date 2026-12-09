@@ -65,5 +65,9 @@ jobs:
       - name: 앱 테스트
         run: npm test --workspace @woorizip/mobile -- --ci
       # Expo SDK가 기대하는 버전과 다르거나 같은 네이티브 모듈이 두 벌 깔리면 실패한다.
+      # 오프라인 모드로 돌려, 설치된 SDK가 정한 버전과 비교한다. 온라인이면 Expo가 새 패치를 낼 때마다 코드가 그대로여도
+      # 실패한다(2026-12-09, docs/plans/app.md). 새 패치는 로컬에서 npm run doctor로 보고 따로 올린다.
       - name: Expo 의존성 확인
         run: npm run doctor --workspace @woorizip/mobile
+        env:
+          EXPO_OFFLINE: '1'

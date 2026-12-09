@@ -137,7 +137,7 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 - 앱 식별자: iOS `bundleIdentifier`와 Android `package`를 `com.woorizip.app`으로 정한다. Apple은 빌드를 올린 뒤에는 번들 ID를 바꿀 수 없고(App Store Connect 도움말 "App information"), Google Play는 application ID를 바꾸면 다른 앱으로 본다(Android 문서 "Configure the app module"). App Store 안에서 겹치는지는 유료 Apple Developer 계정으로 번들 ID를 등록할 때 확인된다.
 - 빌드: `npx expo prebuild`가 ios, android 폴더를 만들고(이미 `.gitignore`에 있음), 그 폴더로 출시용 빌드를 만든다. Expo 문서는 이 빌드가 서명되지 않아 스토어에 낼 수 없다고 한다("Local app development"). E2E에는 충분하다.
 - 첫 흐름: 앱을 켜면 홈의 서비스 이름과 안내 문구가 보인다. 출시용 빌드라 개발용 미리보기 단추는 없다. 가입부터 답변까지의 흐름(A-01)은 PR 3부터 화면이 생길 때마다 늘린다.
-- CI: 앱이 바뀐 PR마다 돌리되, 처음에는 필수 검사로 두지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다. ADR 0016은 앱 화면 테스트를 테스트 배포 전 로컬에서만 돌리기로 했으므로, 바뀐 규칙은 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다.
+- CI: 앱이 실제로 실행하는 코드가 바뀐 PR마다 돌리되, 처음에는 필수 검사로 두지 않고 병합할 때 기다리지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다. ADR 0016은 앱 화면 테스트를 테스트 배포 전 로컬에서만 돌리기로 했으므로, 바뀐 규칙은 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다.
 - Android는 빌드할 CPU 구조를 고를 수 있게 한다(`ANDROID_ARCHITECTURES`, Gradle의 `-PreactNativeArchitectures`). CI는 에뮬레이터 구조(x86_64)만, Apple Silicon 컴퓨터는 arm64-v8a만 빌드한다.
 - 로컬: Maestro CLI(Homebrew), CocoaPods(iOS 빌드에 필요), Android SDK 명령줄 도구와 에뮬레이터를 설치한다. Android 빌드는 JDK 17로 한다(React Native 문서 "Set Up Your Environment"는 JDK 17을 권하고 더 높은 버전은 문제가 생길 수 있다고 한다). 설치 명령은 루트 README에 있다.
 - 2026-12-09 결과: 같은 흐름이 iOS 시뮬레이터(iPhone 17, Xcode 27.2)와 Android 에뮬레이터(API 34, arm64-v8a)에서 통과했다. 흐름의 기대 문구를 화면에 없는 글자로 바꾸면 실패했다. 처음 빌드는 iOS가 약 5분, Android가 33분(CPU 구조 네 가지, CMake 등 내려받기 포함) 걸렸다. Android를 arm64-v8a 하나만 다시 빌드하면 2분 12초였고(내려받은 도구는 다시 씀), APK에는 그 구조의 라이브러리만 들어갔다. CI에서 걸리는 시간과 안정성은 이 PR의 첫 실행으로 본다.
@@ -174,6 +174,8 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 | 2026-12-08 | 이 컴퓨터에 Maestro와 Android SDK(명령줄 도구, 에뮬레이터)를 설치한다 | 사용자 결정. Android 흐름도 로컬에서 고치고 확인할 수 있다 |
 | 2026-12-09 | E2E 빌드 스크립트는 `expo prebuild` 뒤에 `package.json`을 원래대로 되돌린다 | 판단. prebuild가 `ios`, `android` 스크립트를 `expo start --ios`에서 `expo run:ios`로 바꾸는데, 이를 막는 옵션이 없다(`npx expo prebuild --help`). 개발할 때는 지금처럼 Expo Go로 연다 |
 | 2026-12-09 | Android SDK의 에뮬레이터는 SDK 안에 설치한 `cmdline-tools;latest`의 avdmanager로 만든다 | 겪은 문제. Homebrew로 설치한 avdmanager는 `~/Library/Android/sdk`에 받은 시스템 이미지를 찾지 못하고 "null"만 냈다. SDK 안의 avdmanager로는 만들어졌다 |
+| 2026-12-09 | CI의 expo-doctor는 오프라인 모드(`EXPO_OFFLINE=1`)로 돌린다. Expo의 새 패치는 로컬에서 `npm run doctor`로 보고 따로 올린다 | 사용자 결정. PR 1-4의 mobile-test가 이 PR과 관계없이 실패했다. Expo가 SDK 58의 새 패치(expo 58.1.2, expo-router 58.0.35, react-native-screens 4.31.0 등)를 내자, expo-doctor가 설치된 버전을 그 최신 버전과 비교했기 때문이다. mobile-test는 필수 검사라 이대로면 Expo가 패치를 낼 때마다 상관없는 앱 PR도 막힌다. 오프라인 모드는 설치된 SDK가 정한 버전과 비교하며, 설치된 react-native-screens의 버전을 바꾸면 여전히 실패하는 것을 확인했다 |
+| 2026-12-09 | E2E는 기다리지 않고 병합한다. E2E는 앱이 실제로 실행하는 코드가 바뀐 PR만 돌리고, 테스트 파일, 타입 검사 고정 파일, 린트와 테스트 설정, 문서만 바뀌면 건너뛴다 | 사용자 결정. 첫 CI 실행에서 Android가 13분 32초, iOS가 25분 넘게 걸려 PR마다 기다리면 시간이 너무 든다고 했다. E2E는 필수 검사가 아니라 병합을 막지 않는다. 경로 조건은 예시 파일 목록 14가지로 의도대로 가르는지 확인했다. 빌드 캐시는 필수 검사로 올릴지 정할 때 본다(ADR 0021 후속 작업) |
 
 ## 남은 일
 
@@ -183,6 +185,7 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 - 그림자와 움직임 토큰(03-architecture 10장): 지금 공통 컴포넌트는 쓰지 않는다. 시점: 그림자나 움직임을 처음 쓰는 화면 PR
 - Android 에뮬레이터에서 로컬 API 서버 주소: 에뮬레이터는 컴퓨터의 localhost에 바로 닿지 않는다고 알고 있지만 공식 문서로 확인하지 못했다. PR 1-4의 첫 흐름은 서버를 부르지 않아 확인하지 못했다. 시점: 서버를 부르는 첫 흐름이 생기는 PR 3에서 확인하고 `.env.example`에 적는다
 - E2E를 필수 검사로 올릴지: CI 실행 시간과 흔들림을 보고 정한다. 시점: PR 3을 병합하기 전에 사용자에게 묻는다(ADR 0021)
+- Expo SDK 58의 새 패치로 올리기(2026-12-09에 expo 58.1.2, expo-router 58.0.35, expo-secure-store 58.0.4, expo-status-bar 58.0.6, react-native-screens 4.31.0이 나옴): `npx expo install --fix`로 올리고 E2E로 확인한다. 시점: PR 1-4를 병합한 직후 작은 PR로
 - npm audit의 남은 22건(모두 보통):
   - 테스트 도구(jest, jest-expo) 아래의 glob 19건은 앱 번들에 들어가지 않는다. npm이 제안하는 고침은 jest를 30.4.2로, jest-expo를 56.0.0으로 바꾸는 것이고, jest-expo 56은 SDK 58이 기대하는 버전(~58.0.16)이 아니라 받지 않는다. 시점: jest-expo가 고친 glob을 쓰는 버전을 내면 `npx expo install --fix`로 받는다
   - expo, @expo/fingerprint, minimatch 3건은 npm이 expo 52로 내리라고 해서 받지 않는다(auth.md와 같은 판단). 시점: Expo가 고친 버전을 내면
