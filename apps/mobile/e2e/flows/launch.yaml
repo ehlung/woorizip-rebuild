@@ -1,0 +1,7 @@
+# 앱을 켜면 홈에 서비스 이름과 안내 문구가 보인다. 가입부터 답변까지의 흐름(A-01)은 화면이 생길 때마다 늘린다.
+appId: com.woorizip.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "우리.zip"
+- assertVisible: "앱 화면을 만드는 중이에요."

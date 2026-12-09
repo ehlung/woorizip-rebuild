@@ -123,7 +123,38 @@ npm run typecheck --workspace @woorizip/core            # 쿼리 키와 오류 �
 npm run typecheck --workspace @woorizip/mobile          # 앱 타입 검사
 npm run lint --workspace @woorizip/mobile               # 린트 (색상 값, 간격 숫자 직접 쓰기 금지)
 npm test --workspace @woorizip/mobile                   # 앱과 공유 패키지 테스트
-npm run doctor --workspace @woorizip/mobile             # Expo SDK와 패키지 버전 확인
+npm run doctor --workspace @woorizip/mobile             # Expo SDK와 패키지 버전 확인 (Expo의 새 패치도 알려 줌. CI는 EXPO_OFFLINE=1로 설치된 SDK 기준만 봄)
+```
+
+E2E 테스트는 Maestro로 출시용 빌드(Release)를 시뮬레이터나 에뮬레이터에 설치해 돌립니다. 처음 한 번 도구를 설치합니다. Android 빌드는 JDK 17로 합니다.
+
+```bash
+brew tap mobile-dev-inc/tap
+brew trust --formula mobile-dev-inc/tap/maestro
+brew install mobile-dev-inc/tap/maestro         # Maestro (Java 17 이상 필요)
+brew install cocoapods                           # iOS 빌드
+brew install --cask android-commandlinetools     # Android SDK 명령줄 도구
+
+# Android SDK 위치와 JDK. 셸 설정(~/.zshrc 등)에 넣어 둡니다.
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
+sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+sdkmanager --sdk_root="$ANDROID_HOME" "cmdline-tools;latest" "platform-tools" "emulator" "platforms;android-37.0" \
+  "build-tools;36.0.0" "system-images;android-34;google_apis;arm64-v8a"
+# 에뮬레이터는 SDK 안의 avdmanager로 만듭니다. Homebrew의 avdmanager는 이 SDK의 이미지를 찾지 못했습니다.
+"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n woorizip-api34 \
+  -k "system-images;android-34;google_apis;arm64-v8a" -d pixel_7
+emulator -avd woorizip-api34                     # 에뮬레이터 켜기
+```
+
+```bash
+cd apps/mobile
+sh e2e/build.sh ios                              # iOS 시뮬레이터용 출시용 빌드
+xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/zip.app
+ANDROID_ARCHITECTURES=arm64-v8a sh e2e/build.sh android   # Android 출시용 빌드 (APK, 에뮬레이터 구조만)
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+maestro test e2e/flows                           # 켜져 있는 시뮬레이터나 에뮬레이터에서 흐름 실행
 ```
 
 로컬(`local` 프로필)은 메일을 실제로 보내지 않습니다. 가입 인증 코드와 비밀번호 재설정 코드는 API 서버 로그의 "가짜 메일 발송"에서 확인합니다.
