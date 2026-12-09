@@ -185,7 +185,7 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 - 그림자와 움직임 토큰(03-architecture 10장): 지금 공통 컴포넌트는 쓰지 않는다. 시점: 그림자나 움직임을 처음 쓰는 화면 PR
 - Android 에뮬레이터에서 로컬 API 서버 주소: 에뮬레이터는 컴퓨터의 localhost에 바로 닿지 않는다고 알고 있지만 공식 문서로 확인하지 못했다. PR 1-4의 첫 흐름은 서버를 부르지 않아 확인하지 못했다. 시점: 서버를 부르는 첫 흐름이 생기는 PR 3에서 확인하고 `.env.example`에 적는다
 - E2E를 필수 검사로 올릴지: CI 실행 시간과 흔들림을 보고 정한다. 시점: PR 3을 병합하기 전에 사용자에게 묻는다(ADR 0021)
-- Expo SDK 58의 새 패치로 올리기(2026-12-09에 expo 58.1.2, expo-router 58.0.35, expo-secure-store 58.0.4, expo-status-bar 58.0.6, react-native-screens 4.31.0이 나옴): `npx expo install --fix`로 올리고 E2E로 확인한다. 시점: PR 1-4를 병합한 직후 작은 PR로
+- Expo SDK 58의 새 패치로 올리기(2026-12-09에 expo 58.1.2, expo-router 58.0.35, expo-secure-store 58.0.4, expo-status-bar 58.0.6, react-native-screens 4.31.0이 나옴): `npx expo install --fix`로 올리고 E2E로 확인한다. 시점: PR 1-4를 병합한 직후 작은 PR로. 2026-12-09 처리했다. react-native 0.88.2도 함께 올라갔고, 온라인과 오프라인 expo-doctor가 모두 통과했다
 - npm audit의 남은 22건(모두 보통):
   - 테스트 도구(jest, jest-expo) 아래의 glob 19건은 앱 번들에 들어가지 않는다. npm이 제안하는 고침은 jest를 30.4.2로, jest-expo를 56.0.0으로 바꾸는 것이고, jest-expo 56은 SDK 58이 기대하는 버전(~58.0.16)이 아니라 받지 않는다. 시점: jest-expo가 고친 glob을 쓰는 버전을 내면 `npx expo install --fix`로 받는다
   - expo, @expo/fingerprint, minimatch 3건은 npm이 expo 52로 내리라고 해서 받지 않는다(auth.md와 같은 판단). 시점: Expo가 고친 버전을 내면
