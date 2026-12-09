@@ -29,7 +29,16 @@
       "expo-router",
       "expo-splash-screen",
       "expo-status-bar",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "녹화 형식을 확인하려고 카메라를 써요. (개발용 임시 문구)",
+          "microphonePermission": "녹화 형식을 확인하려고 마이크를 써요. (개발용 임시 문구)",
+          "recordAudioAndroid": true
+        }
+      ]
     ]
   }
 }

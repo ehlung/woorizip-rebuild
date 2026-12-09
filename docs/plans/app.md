@@ -28,7 +28,7 @@ apps/mobile (Expo Router 화면)
 | 1-2 | API 응답 필드 표시(서버): 응답 필드를 필수로, 비어 있을 수 있는 필드를 null 허용으로 명세에 표시하고 앱용 클라이언트를 다시 생성한다 | | 완료 ([#37](https://github.com/ehlung/woorizip-rebuild/pull/37), 2026-12-07) |
 | 1-3 | 데이터 기반: 공통 HTTP 계층, 토큰 저장(SecureStore), 401이면 재발급을 한 번만, TanStack Query, 오류 코드를 화면 처리로 바꾸는 표, 불러오기 실패를 공통 오류 상태로 보여 주는 장치 | A-27, A-29, A-45, A-77 | 완료 ([#38](https://github.com/ehlung/woorizip-rebuild/pull/38), 2026-12-08) |
 | 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 완료 ([#39](https://github.com/ehlung/woorizip-rebuild/pull/39), 2026-12-09) |
-| 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 할 일 |
+| 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 완료 ([#41](https://github.com/ehlung/woorizip-rebuild/pull/41), 2026-12-10) |
 | 3 | 가입·로그인·비밀번호 재설정(화면 A-01~A-06, A-12~A-15) | A-76 | 할 일 |
 | 4 | 가족 만들기·참여·초대 코드 공유·가족 탭(화면 A-07~A-09, A-11, F-01) | | 할 일 |
 | 5 | 홈·답변 상세·반응·제목과 요약 고치기·삭제(화면 H-01, H-04), 분석 중 polling | A-06(polling) | 할 일 |
@@ -45,7 +45,7 @@ apps/mobile (Expo Router 화면)
 | --- | --- | --- | --- |
 | iPhone 실기기 | 있음 | 녹화 형식(A-30), 백그라운드 업로드(A-31) | PR 2, PR 6. Xcode로 로컬 개발용 빌드를 만들면 유료 계정 없이 설치할 수 있다(Expo 문서 "Development builds introduction") |
 | 유료 Apple Developer 계정 | 2027년 1월 초 가입 예정 | iOS 푸시 인증서, 알림을 눌러 화면 열기(A-32) | 계정이 생긴 뒤 PR 9의 실기기 확인. 인증서를 만들려면 유료 계정이 필요하다(Expo 문서 "Push notifications setup") |
-| Android 실기기 | 없음 | 녹화 형식(A-30 Android), Android 푸시 | Android 폰을 쓸 수 있게 된 뒤. 그전에는 화면과 E2E를 Android 에뮬레이터에서 확인한다 |
+| Android 실기기 | 없음 | 녹화 형식과 크기(A-12, A-30의 Android), Android 푸시 | Android 폰을 쓸 수 있게 된 뒤. 그전에는 화면과 E2E를 Android 에뮬레이터에서 확인한다 |
 
 - 푸시는 SDK 53부터 Expo Go에서 쓸 수 없어 개발용 빌드로 확인한다(Expo 문서 "Push notifications FAQ").
 - 카메라(expo-camera)와 보안 저장소(expo-secure-store)는 Expo Go에도 들어 있다(각 문서의 지원 표).
@@ -142,6 +142,41 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 - 로컬: Maestro CLI(Homebrew), CocoaPods(iOS 빌드에 필요), Android SDK 명령줄 도구와 에뮬레이터를 설치한다. Android 빌드는 JDK 17로 한다(React Native 문서 "Set Up Your Environment"는 JDK 17을 권하고 더 높은 버전은 문제가 생길 수 있다고 한다). 설치 명령은 루트 README에 있다.
 - 2026-12-09 결과: 같은 흐름이 iOS 시뮬레이터(iPhone 17, Xcode 27.2)와 Android 에뮬레이터(API 34, arm64-v8a)에서 통과했다. 흐름의 기대 문구를 화면에 없는 글자로 바꾸면 실패했다. 처음 빌드는 iOS가 약 5분, Android가 33분(CPU 구조 네 가지, CMake 등 내려받기 포함) 걸렸다. Android를 arm64-v8a 하나만 다시 빌드하면 2분 12초였고(내려받은 도구는 다시 씀), APK에는 그 구조의 라이브러리만 들어갔다. CI 첫 실행(2026-12-09)에서 두 흐름 모두 통과했다. Android는 13분 32초, iOS는 약 35분(출시용 빌드 22분 30초, 시뮬레이터 켜기와 설치 8분 40초, 흐름 2분 50초)이 걸렸다.
 
+## PR 2: 녹화 형식 실기기 확인
+
+```txt
+iPhone(개발용 빌드) -> 개발용 녹화 화면 (app/dev/recording.tsx, 개발 빌드에서만)
+  설정 고르기: 기본값 / H.264 지정 / H.264와 비트레이트 상한
+  CameraView(mode="video") -> recordAsync({ maxDuration: 180, codec }) -> 캐시 폴더의 파일
+  -> 파일 크기와 iOS가 돌려준 코덱을 화면에 보여 주고, 공유(AirDrop 등)로 Mac에 보낸다
+Mac: ffprobe로 해상도, 코덱, 프레임, 컨테이너(major_brand), 비트레이트를 읽는다
+```
+
+- 확인할 것: ADR 0007이 구현 초기에 실기기로 확인하라고 남긴 iOS 항목이다. 녹화 파일이 720p인가, 코덱이 H.264인가, 컨테이너가 mp4인가 mov인가, 3분 녹화가 100MB 미만인가(A-12, A-30의 iOS).
+- 문서로 확인한 것(Expo SDK 58 "Camera"): `videoQuality`의 16:9 값(`720p` 등)은 Android에서만 쓴다. 녹화 코덱(`codec`)은 iOS에서만 고를 수 있고 값은 `avc1`, `hvc1` 등이다. `videoBitrate`는 iOS에서 코덱을 함께 정해야 쓴다. 기본 코덱과 컨테이너는 문서에 없다. `recordAsync`는 iOS에서 파일 주소와 함께 쓴 코덱을 돌려준다.
+- 비트레이트 상한: 3분에 100MB 미만이 되려면 소리까지 합쳐 평균 약 4.4Mbps 아래여야 한다(100MB × 8 ÷ 180초). 소리 몫을 남겨 영상 3.5Mbps로 시험한다.
+- 실행: Xcode로 개발용 빌드를 만들어 iPhone에 설치한다(`npx expo run:ios --device`, `expo-dev-client`). Expo 문서는 이것이 유료 Apple Developer 계정 없이 iPhone에 개발용 빌드를 설치하는 유일한 방법이라고 한다("Introduction to development builds"). iOS 16 이상은 기기에서 개발자 모드를 한 번 켠다(Expo 문서 "iOS Developer Mode"). 무료 Apple ID로 서명하는 방법은 설치하면서 확인했고 README에 적었다(Xcode의 Signing & Capabilities에서 Personal Team 고르기, iPhone 신뢰와 개발자 모드, 처음 실행할 때 개발자 앱 신뢰). 한 번 서명한 뒤에는 `ios`를 다시 만들어도 `expo run:ios`가 키체인의 인증서를 골라 서명했다.
+- 권한 문구: 카메라와 마이크 권한 문구는 임시로 두고, 실제 촬영 화면(PR 6)에서 다시 정한다.
+- 결과에 따라: 720p, H.264, mp4이고 100MB 미만이면 A-30(iOS)과 A-12를 통과로 바꾸고 ADR 0007의 후속 작업에 결과를 적는다. 아니면 비트레이트 지정, 서버 변환(ADR 0007), 업로드 조건 조정 가운데 사용자와 정한다.
+- 이번에 하지 않는 것: Android. 실기기가 없고, 에뮬레이터 카메라는 실제 기기의 인코더와 달라 근거가 되지 않는다고 본다(판단).
+
+### PR 2 결과 (2026-12-10, iPhone 실기기, 앞 카메라)
+
+녹화본을 AirDrop으로 Mac에 옮겨 ffprobe로 읽었다. 세 번째까지는 10초씩 찍었고, 3분 크기는 전체 비트레이트로 짐작한 값이다. 소리는 모두 AAC 모노 약 80kbps, 화면은 모두 30fps다.
+
+| 설정 | 코덱 | 해상도 | 영상 비트레이트 | 컨테이너 | 3분 크기 |
+| --- | --- | --- | --- | --- | --- |
+| 기본값(아무것도 주지 않음) | HEVC | 1080x1920 | 약 10.0Mbps | mov | 약 226MB(짐작) |
+| `codec: 'avc1'` | H.264 High | 1080x1920 | 약 15.4Mbps | mov | 약 349MB(짐작) |
+| `codec: 'avc1'`, 3.5Mbps | H.264 High | 1080x1920 | 약 3.6Mbps | mov | 약 83MB(짐작) |
+| `videoQuality="720p"`, `codec: 'avc1'` | H.264 High | 720x1280 | 약 7.6Mbps | mov | 약 174MB(짐작) |
+| `videoQuality="720p"`, `codec: 'avc1'`, 3.5Mbps | H.264 High | 720x1280 | 약 3.5Mbps | mov | 81.3MB(실제 3분 0초) |
+| 위 설정을 앱에서 mp4로 옮김 | H.264 High | 720p 세로(회전 정보) | 약 3.4Mbps | mp4(`mp42`) | 78.8MB(실제 3분 0초) |
+
+- mp4로 옮기는 데 iPhone에서 0.93초가 걸렸다(3분 파일, 개발용 녹화 화면에서 잼). moov가 파일 맨 앞에 있어(`shouldOptimizeForNetworkUse`) 내려받는 중에도 재생을 시작할 수 있다.
+- 마지막 파일은 픽셀이 가로(1280x720)로 저장되고 -90도 회전 정보가 붙어 있었다. 그 앞의 mov는 픽셀 자체가 세로(720x1280)였다. 같은 설정에서 왜 달라졌는지는 확인하지 못했다. 재생기는 회전 정보를 따라 세로로 보여 주므로 화면에서는 같다(판단). 서버가 720p인지 볼 때는 짧은 변으로 봐야 한다(남은 일).
+- 기기 글자 배율: 기기의 "더 큰 텍스트"를 끝까지 올리고 크게 단계에서 컴포넌트 미리보기를 보니, 글자와 단추가 잘리거나 겹치는 곳이 없었다. 다만 iOS가 한글을 글자 단위로 줄바꿈해 "이야 / 기"처럼 단어가 갈라져, AppText에 `lineBreakStrategyIOS="hangul-word"`를 주어 고쳤다(정한 것).
+
 ## 정한 것
 
 | 날짜 | 내용 | 이유 |
@@ -176,10 +211,24 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 | 2026-12-09 | Android SDK의 에뮬레이터는 SDK 안에 설치한 `cmdline-tools;latest`의 avdmanager로 만든다 | 겪은 문제. Homebrew로 설치한 avdmanager는 `~/Library/Android/sdk`에 받은 시스템 이미지를 찾지 못하고 "null"만 냈다. SDK 안의 avdmanager로는 만들어졌다 |
 | 2026-12-09 | CI의 expo-doctor는 오프라인 모드(`EXPO_OFFLINE=1`)로 돌린다. Expo의 새 패치는 로컬에서 `npm run doctor`로 보고 따로 올린다 | 사용자 결정. PR 1-4의 mobile-test가 이 PR과 관계없이 실패했다. Expo가 SDK 58의 새 패치(expo 58.1.2, expo-router 58.0.35, react-native-screens 4.31.0 등)를 내자, expo-doctor가 설치된 버전을 그 최신 버전과 비교했기 때문이다. mobile-test는 필수 검사라 이대로면 Expo가 패치를 낼 때마다 상관없는 앱 PR도 막힌다. 오프라인 모드는 설치된 SDK가 정한 버전과 비교하며, 설치된 react-native-screens의 버전을 바꾸면 여전히 실패하는 것을 확인했다 |
 | 2026-12-09 | E2E는 기다리지 않고 병합한다. E2E는 앱이 실제로 실행하는 코드가 바뀐 PR만 돌리고, 테스트 파일, 타입 검사 고정 파일, 린트와 테스트 설정, 문서만 바뀌면 건너뛴다 | 사용자 결정. 첫 CI 실행에서 Android가 13분 32초, iOS가 25분 넘게 걸려 PR마다 기다리면 시간이 너무 든다고 했다. E2E는 필수 검사가 아니라 병합을 막지 않는다. 경로 조건은 예시 파일 목록 14가지로 의도대로 가르는지 확인했다. 빌드 캐시는 필수 검사로 올릴지 정할 때 본다(ADR 0021 후속 작업) |
+| 2026-12-09 | PR 2의 녹화 확인은 Xcode로 만든 개발용 빌드로 iPhone에서 한다 | 사용자 결정. 실제 앱과 같은 방식이다. Expo Go도 같은 expo-camera를 담고 있지만, 스토어의 Expo Go가 SDK 58을 지원하는지는 문서로 확인하지 못했다 |
+| 2026-12-09 | iOS 카메라와 마이크 권한 문구는 PR 2에서는 임시로 두고, 실제 촬영 화면(PR 6)에서 다시 정한다 | 사용자 결정. 문구는 app.json에 들어가 앱 전체에 쓰이므로 촬영 화면과 함께 정한다 |
+| 2026-12-10 | iOS 녹화는 `videoQuality="720p"`, `codec: 'avc1'`, `videoBitrate: 3_500_000`을 함께 준다 | 판단. iPhone 실기기 결과(아래 "PR 2 결과"), 아무것도 주지 않으면 HEVC 1080p 약 10Mbps, H.264만 주면 1080p 약 15.4Mbps, 720p와 H.264만 주면 약 7.6Mbps로 3분에 100MB를 넘는다. 셋을 함께 주면 720x1280, H.264, 약 3.5Mbps다. `videoQuality`는 타입 설명에 Android 전용이라고 되어 있지만 expo-camera 58.0.14의 iOS 코드는 이 값으로 녹화 해상도(`AVCaptureSession.Preset.hd1280x720`)를 정하고, 값이 없으면 1080p를 쓴다(`CameraViewModule.swift`, `CameraRecordingOptions.swift`) |
+| 2026-12-10 | iOS 녹화본(mov)은 앱에서 업로드 전에 mp4로 옮긴다. AVFoundation 패스스루 내보내기로 영상과 소리는 다시 인코딩하지 않고 그릇만 바꾸며, 저장소 안의 로컬 Expo 모듈(`apps/mobile/modules/video-container`)로 만든다. iPhone에서 3분 파일을 옮기는 시간을 재서 사용자가 기다림을 느낄 정도면 다시 정하기로 했고, 0.93초가 걸려 그대로 간다 | 사용자가 "사용자가 불편함을 느끼지 않는 방향으로" 앱에서 옮기기와 서버에서 옮기기 가운데 골라 달라고 맡겨 골랐다. expo-camera는 iOS에서 녹화본을 항상 `.mov`로 저장하고 바꾸는 옵션이 없다(`CameraVideoRecording.swift`). 서버에서 옮기면 녹화한 사람은 기다리지 않지만, 서버 작업이 끝나기 전에는 가족이 원본 mov로 봐야 하고 Android와 웹에서 mov가 재생되는지는 확인하지 못했다. 앱에서 옮기면 처음 올라간 파일부터 mp4라 서버 규칙(ADR 0003의 mp4, 업로드 조건 `video/mp4`)을 바꾸지 않는다. 패스스루로 mp4에 다시 담는 것은 Mac에서 받은 녹화본으로 확인했다(`avconvert --preset PresetPassthrough`와 `ffmpeg -c copy` 모두 같은 H.264 720x1280, AAC, 크기 거의 그대로). Android 쪽 expo-camera 코드는 녹화본을 `.mp4`로 만든다(`ExpoCameraView.kt`, 실기기 확인은 못 함) |
+| 2026-12-10 | 같은 `ios` 폴더에서 출시용 빌드(E2E)를 한 뒤 기기용 개발 빌드를 하려면 `ios`를 지우고 다시 만든다 | 겪은 문제. React Native와 Expo의 미리 빌드된 묶음(React 코어, Hermes, ReactNativeDependencies, ExpoModulesCore 등)은 빌드할 때 표시 파일(`.last_build_configuration`)을 보고 개발용과 출시용을 바꿔 끼운다. pod 설치는 이 표시 파일만 지우고 내용물은 그대로 두는 것을 확인했다. 그래서 출시용 빌드 뒤 pod 설치를 하면 내용물은 출시용인데 표시가 없거나 `debug`가 되고, 다음 개발용 빌드는 교체를 건너뛴다. 이번에는 링크 오류(`RCTReconnectingWebSocket` 없음), 실행 직후 종료(Hermes 심볼 없음), 개발 서버에 붙을 때 종료(ExpoModulesCore와 React 코어의 불일치) 순서로 나타났다. E2E 빌드 스크립트는 매번 `prebuild --clean`으로 새로 만들어 이 문제가 없다 |
+| 2026-12-10 | app.json의 플러그인 설정을 바꾸면 `ios`를 다시 만든다. 이때 Xcode는 닫는다 | 겪은 문제. `ios`가 카메라 설정보다 먼저 만들어져 Info.plist에 카메라 권한 문구가 없었고, 앱이 카메라에 접근하는 순간 iOS가 앱을 껐다(충돌 기록의 `NSCameraUsageDescription`). 고치려고 `npx expo prebuild --platform ios --no-install`을 돌렸더니 `--clean` 없이도 `ios`를 지우기 시작했고, Xcode가 그 폴더에 쓰고 있어 중간에 실패했다. prebuild가 왜 지웠는지는 확인하지 못했다. `ios`를 지우고 `npx expo run:ios --device`로 다시 만들어 해결했다 |
+| 2026-12-10 | 기기 글자 배율 상한(`maxFontSizeMultiplier`)은 1.3으로 정한다 | 판단. iPhone에서 "더 큰 텍스트"를 끝까지 올리고 크게 단계로 컴포넌트 미리보기를 봤을 때 글자와 단추가 잘리거나 겹치지 않았다(위 "PR 2 결과"). 1.3보다 큰 값은 시험하지 않았다. ADR 0015가 실기기로 보라고 한 핵심 화면(홈, 촬영, 답변 상세, 보관함)은 아직 없어서, 각 화면 PR에서 같은 방법으로 본다 |
+| 2026-12-10 | 앱의 글자(AppText)는 iOS에서 한글을 단어 단위로 줄바꿈한다(`lineBreakStrategyIOS="hangul-word"`) | 겪은 문제. React Native의 iOS 기본값은 `'none'`이고(`TextProps.js`), 이때 한글이 글자 단위로 줄바꿈되어 "이야 / 기"처럼 단어가 갈라졌다. 글자를 키울수록 줄이 자주 바뀌어 더 잘 보인다. 바꾼 뒤 iPhone에서 "이야기"가 한 단어로 넘어가는 것을 확인했다. Android는 이번에 보지 않았다 |
+| 2026-12-10 | 녹화 확인 화면과 앞으로의 촬영 화면을 위해 `expo-dev-client`를 넣는다. 그래서 `npm run mobile:start`는 개발용 빌드로 열고, Expo Go로 열 때는 `--go`를 붙인다 | 확인한 것. Expo CLI는 `expo-dev-client`가 의존성에 있으면 개발용 빌드 모드로 시작한다(`@expo/cli`의 `detectDevClient.js`, `npx expo start --help`의 `-g, --go`). 로컬 Expo 모듈(mp4로 옮기기)은 Expo Go에 없어서, Expo Go에서는 옮기지 않고 받은 주소를 그대로 돌려준다 |
+| 2026-12-10 | 루트 `.gitignore`의 `ios/`, `android/` 줄을 지운다. 생성되는 네이티브 폴더는 `apps/mobile/.gitignore`의 `/ios`, `/android`가 무시한다 | 겪은 문제. 루트 규칙은 이름이 `ios`인 폴더를 어디서나 무시해, 로컬 모듈의 Swift 코드(`modules/video-container/ios`)가 커밋에서 빠질 뻔했다. expo-doctor가 "local Expo modules are gitignored"로 알려 주었다. 앱 폴더의 규칙은 그 폴더 바로 아래만 무시한다(`git check-ignore -v`로 확인) |
+| 2026-12-10 | 테스트용 QueryClient는 `gcTime: Infinity`로 만든다 | 겪은 문제. 앱 테스트를 돌릴 때마다 "A worker process has failed to exit gracefully" 경고가 났다. 파일마다 따로 돌려 보니 `query-view-test.tsx`에서만 났고, TanStack Query가 쿼리마다 캐시 정리 타이머(기본 5분)를 걸어 두기 때문이었다. `gcTime`이 Infinity면 타이머를 걸지 않고(`@tanstack/query-core` 5.108.6의 `removable.js`), 바꾼 뒤 경고가 사라졌다. PR 1-3에서 생긴 경고로, 이번 PR의 검사를 돌리다 찾아 같이 고친다 |
 
 ## 남은 일
 
-- 기기 글자 배율 상한: 1.3은 임시 값이다. 크게 단계에서 기기 글자 크기를 가장 크게 해도 화면이 깨지지 않는지 iPhone 실기기로 보고 정한다. 시점: PR 2(녹화 형식 실기기 확인)
+- 기기 글자 배율 상한: 1.3은 임시 값이다. 크게 단계에서 기기 글자 크기를 가장 크게 해도 화면이 깨지지 않는지 iPhone 실기기로 보고 정한다. 시점: PR 2(녹화 형식 실기기 확인). 2026-12-10 처리했다(1.3으로 정함)
+- 녹화본을 mp4로 옮긴 뒤 처리: 옮기기가 실패하면 어떻게 할지(다시 시도, 원본을 보존하고 알리기), 옮긴 뒤 원본 mov를 지우는 시점, Expo Go처럼 모듈이 없는 iOS 환경을 막을지는 실제 촬영·업로드 흐름에서 정한다. 시점: PR 6
+- Android 녹화 형식과 크기(A-12, A-30의 Android): expo-camera Android 코드는 `.mp4`로 녹화하지만 코덱과 크기는 실기기로 확인해야 한다. A-12와 A-30은 ADR 0007이 두 플랫폼의 확인으로 정해 두어, iOS는 확인했지만 Android를 확인할 때까지 `미구현`으로 둔다(판단). 시점: Android 폰을 쓸 수 있게 된 뒤(위 "실기기와 외부 조건")
+- 서버가 720p인지 판단하는 방법: iOS 녹화본은 픽셀이 가로로 저장되고 회전 정보로 세로를 나타낼 수 있다(위 "PR 2 결과"). 분석 워커의 PROBE 단계는 회전 정보를 보고 짧은 변이 720인지로 판단해야 한다. 워커는 아직 저장소에 없다. 시점: AI 워커 작업(이 계획 밖)을 시작할 때 03-architecture의 PROBE 항목과 함께 정한다
 - 화면 크기 단계를 계정에 저장(A-76): 가입 중 고르기는 PR 3, 내 정보에서 바꾸기는 PR 8에서 한다. 계정 설정을 저장하는 서버 API도 그때 더한다
 - 배치 토큰(ADR 0015의 `layout.gridColumns` 등): 단계마다 칸 수가 달라지는 화면이 아직 없어 만들지 않았다. 시점: PR 7(보관함)
 - 그림자와 움직임 토큰(03-architecture 10장): 지금 공통 컴포넌트는 쓰지 않는다. 시점: 그림자나 움직임을 처음 쓰는 화면 PR

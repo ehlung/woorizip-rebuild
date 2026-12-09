@@ -114,7 +114,26 @@ apps/api/gradlew -p apps/api test           # 테스트 (Docker 필요). API 명
 npm run generate --workspace @woorizip/api-client
 ```
 
-모바일 앱은 Expo SDK 58입니다. 휴대폰의 Expo Go 앱이나 iOS 시뮬레이터로 열고(휴대폰에서 열 때는 `apps/mobile/.env`의 서버 주소를 이 컴퓨터의 IP로 바꿉니다), 개발 중에는 홈의 "컴포넌트 미리보기"에서 공통 컴포넌트를 작게, 보통, 크게로 바꿔 가며 볼 수 있습니다. 앱을 고친 뒤에는 CI와 같은 검사를 돌립니다.
+모바일 앱은 Expo SDK 58이고, 개발용 빌드(expo-dev-client)로 엽니다. `npm run mobile:start`는 개발용 빌드에 붙는 개발 서버를 켜므로, 시뮬레이터나 휴대폰에 개발용 빌드를 처음 한 번 설치해 둡니다. 휴대폰에서 열 때는 컴퓨터와 같은 Wi-Fi에 두고, `apps/mobile/.env`의 서버 주소를 이 컴퓨터의 IP로 바꿉니다. 개발 중에는 홈의 "컴포넌트 미리보기"에서 공통 컴포넌트를 작게, 보통, 크게로 바꿔 가며 볼 수 있고, "녹화 형식 확인"에서 녹화 설정별 파일을 만들어 볼 수 있습니다.
+
+```bash
+cd apps/mobile
+npx expo run:ios                 # iOS 시뮬레이터에 개발용 빌드 설치 (Xcode 필요)
+npx expo run:ios --device        # 연결한 iPhone에 개발용 빌드 설치
+npx expo start --go              # 개발용 빌드 대신 Expo Go로 열기 (녹화본을 mp4로 옮기는 모듈은 없음)
+```
+
+iPhone에 처음 설치할 때는 다음을 한 번 해 둡니다. 무료 Apple 계정(Personal Team)으로도 설치할 수 있습니다.
+
+1. iPhone을 케이블로 연결하고 iPhone에서 "이 컴퓨터를 신뢰"를 누릅니다.
+2. iPhone의 설정 > 개인정보 보호 및 보안 > 개발자 모드를 켭니다(재시동).
+3. `npx expo run:ios --device`가 만든 `ios/zip.xcworkspace`를 Xcode로 열고, Signing & Capabilities의 Team에서 자기 Apple 계정(Personal Team)을 고릅니다. Xcode가 Documents 폴더를 읽지 못하면 macOS 설정 > 개인정보 보호 및 보안 > 파일 및 폴더에서 Xcode를 허용합니다.
+4. 다시 `npx expo run:ios --device`를 실행합니다. 서명할 때 키체인 암호(Mac 로그인 암호)를 물으면 "항상 허용"을 누릅니다.
+5. 설치된 앱이 열리지 않으면 iPhone의 설정 > 일반 > VPN 및 기기 관리에서 개발자 앱을 신뢰합니다.
+
+같은 `ios` 폴더로 E2E용 출시용 빌드를 한 뒤 개발용 빌드를 하면, 미리 빌드된 React Native 묶음이 출시용으로 남아 빌드가 실패하거나 앱이 바로 꺼집니다. 이때는 `apps/mobile/ios`를 지우고 다시 설치합니다. `app.json`의 플러그인 설정을 바꿨을 때도 Xcode를 닫고 `ios`를 지운 뒤 다시 설치합니다. 이유는 [앱 화면 작업 계획](docs/plans/app.md)의 정한 것에 있습니다.
+
+앱을 고친 뒤에는 CI와 같은 검사를 돌립니다.
 
 ```bash
 npm run typecheck --workspace @woorizip/design-tokens   # 디자인 토큰 타입 검사

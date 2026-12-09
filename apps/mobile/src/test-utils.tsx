@@ -22,9 +22,15 @@ export async function renderWithTheme(ui: ReactElement, initialStep?: ScreenSize
   );
 }
 
-/** 테스트용 QueryClient. 실패를 다시 시도하지 않아 오류 상태를 바로 본다(TanStack Query 문서 "Testing"). */
+/**
+ * 테스트용 QueryClient. 실패를 다시 시도하지 않아 오류 상태를 바로 본다(TanStack Query 문서 "Testing").
+ * gcTime을 Infinity로 두어 캐시 정리 타이머(기본 5분)를 만들지 않는다. 타이머가 남으면 jest 워커가
+ * 제때 끝나지 않는다는 경고가 난다(`@tanstack/query-core`의 removable.js: Infinity면 예약하지 않음).
+ */
 export function createTestQueryClient(): QueryClient {
-  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } },
+  });
 }
 
 /** renderWithTheme에 QueryClient를 더해 그린다. 테스트마다 새 QueryClient를 써서 서로 섞이지 않게 한다. */

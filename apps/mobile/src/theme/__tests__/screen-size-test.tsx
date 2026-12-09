@@ -56,4 +56,9 @@ describe('화면 크기 단계', () => {
     await renderWithTheme(<Harness />, 'large');
     expect(screen.getByTestId('body').props.maxFontSizeMultiplier).toBe(1.3);
   });
+
+  test('iOS에서 한글은 단어 단위로 줄을 바꾼다', async () => {
+    await renderWithTheme(<Harness />, 'large');
+    expect(screen.getByTestId('body').props.lineBreakStrategyIOS).toBe('hangul-word');
+  });
 });
