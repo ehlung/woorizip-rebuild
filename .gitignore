@@ -8,10 +8,6 @@ web-build/
 expo-env.d.ts
 .metro-health-check*
 
-# Generated native folders
-ios/
-android/
-
 # Python
 __pycache__/
 *.py[cod]
