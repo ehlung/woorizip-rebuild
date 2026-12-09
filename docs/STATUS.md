@@ -26,7 +26,7 @@
 | [02-domain-and-problem.md](02-domain-and-problem.md) | 초안 완료 |
 | [ADR](adr/) | 21개 중 17개 채택(0001~0004, 0006~0011, 0014~0016, 0018~0021), 2개 제안(0005, 0012) |
 | [03-architecture.md](03-architecture.md) | 초안 완료. 미정 항목은 12장 |
-| [04-evaluation.md](04-evaluation.md) | 초안 완료 (assertion 92개 중 65개 통과, rubric 초안, 운영 지표 기준값 초안) |
+| [04-evaluation.md](04-evaluation.md) | 초안 완료 (assertion 92개 중 66개 통과, rubric 초안, 운영 지표 기준값 초안) |
 | [plans/](plans/) | 작업 단위별 계획과 진행. [가입·로그인](plans/auth.md)(완료), [가족](plans/family.md)(완료), [주간 질문](plans/questions.md)(완료), [답변](plans/answers.md)(완료), [푸시 알림](plans/push.md)(완료), [회원 탈퇴](plans/account-deletion.md)(완료), [앱 화면](plans/app.md)(진행 중) |
 | [product-ideas.md](product-ideas.md) | 계속 쓰고 싶게 만드는 기획 아이디어. 0단계 밖, 1차 피드백 뒤 방향 검토 때 고른다 |
 | [README.md](../README.md) | 새 구조에 맞게 다시 씀 |

@@ -140,7 +140,7 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 - CI: 앱이 실제로 실행하는 코드가 바뀐 PR마다 돌리되, 처음에는 필수 검사로 두지 않고 병합할 때 기다리지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다. ADR 0016은 앱 화면 테스트를 테스트 배포 전 로컬에서만 돌리기로 했으므로, 바뀐 규칙은 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다.
 - Android는 빌드할 CPU 구조를 고를 수 있게 한다(`ANDROID_ARCHITECTURES`, Gradle의 `-PreactNativeArchitectures`). CI는 에뮬레이터 구조(x86_64)만, Apple Silicon 컴퓨터는 arm64-v8a만 빌드한다.
 - 로컬: Maestro CLI(Homebrew), CocoaPods(iOS 빌드에 필요), Android SDK 명령줄 도구와 에뮬레이터를 설치한다. Android 빌드는 JDK 17로 한다(React Native 문서 "Set Up Your Environment"는 JDK 17을 권하고 더 높은 버전은 문제가 생길 수 있다고 한다). 설치 명령은 루트 README에 있다.
-- 2026-12-09 결과: 같은 흐름이 iOS 시뮬레이터(iPhone 17, Xcode 27.2)와 Android 에뮬레이터(API 34, arm64-v8a)에서 통과했다. 흐름의 기대 문구를 화면에 없는 글자로 바꾸면 실패했다. 처음 빌드는 iOS가 약 5분, Android가 33분(CPU 구조 네 가지, CMake 등 내려받기 포함) 걸렸다. Android를 arm64-v8a 하나만 다시 빌드하면 2분 12초였고(내려받은 도구는 다시 씀), APK에는 그 구조의 라이브러리만 들어갔다. CI에서 걸리는 시간과 안정성은 이 PR의 첫 실행으로 본다.
+- 2026-12-09 결과: 같은 흐름이 iOS 시뮬레이터(iPhone 17, Xcode 27.2)와 Android 에뮬레이터(API 34, arm64-v8a)에서 통과했다. 흐름의 기대 문구를 화면에 없는 글자로 바꾸면 실패했다. 처음 빌드는 iOS가 약 5분, Android가 33분(CPU 구조 네 가지, CMake 등 내려받기 포함) 걸렸다. Android를 arm64-v8a 하나만 다시 빌드하면 2분 12초였고(내려받은 도구는 다시 씀), APK에는 그 구조의 라이브러리만 들어갔다. CI 첫 실행(2026-12-09)에서 두 흐름 모두 통과했다. Android는 13분 32초, iOS는 약 35분(출시용 빌드 22분 30초, 시뮬레이터 켜기와 설치 8분 40초, 흐름 2분 50초)이 걸렸다.
 
 ## 정한 것
 
