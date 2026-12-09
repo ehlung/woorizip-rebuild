@@ -27,7 +27,7 @@ apps/mobile (Expo Router 화면)
 | 1-1 | 화면 기반: 토큰 구조와 값, 글꼴, 화면 크기 단계(바꾸기, 기기에 저장), 공통 컴포넌트와 공통 상태, 화면 코드의 값 직접 쓰기를 막는 린트 규칙, 단위·화면 테스트 도구, 컴포넌트 미리보기 화면, Expo SDK 58로 올리기 | A-71~A-75 | 완료 ([#34](https://github.com/ehlung/woorizip-rebuild/pull/34), 2026-12-07) |
 | 1-2 | API 응답 필드 표시(서버): 응답 필드를 필수로, 비어 있을 수 있는 필드를 null 허용으로 명세에 표시하고 앱용 클라이언트를 다시 생성한다 | | 완료 ([#37](https://github.com/ehlung/woorizip-rebuild/pull/37), 2026-12-07) |
 | 1-3 | 데이터 기반: 공통 HTTP 계층, 토큰 저장(SecureStore), 401이면 재발급을 한 번만, TanStack Query, 오류 코드를 화면 처리로 바꾸는 표, 불러오기 실패를 공통 오류 상태로 보여 주는 장치 | A-27, A-29, A-45, A-77 | 완료 ([#38](https://github.com/ehlung/woorizip-rebuild/pull/38), 2026-12-08) |
-| 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 진행 중 |
+| 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 검토 대기 ([#39](https://github.com/ehlung/woorizip-rebuild/pull/39)) |
 | 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 할 일 |
 | 3 | 가입·로그인·비밀번호 재설정(화면 A-01~A-06, A-12~A-15) | A-76 | 할 일 |
 | 4 | 가족 만들기·참여·초대 코드 공유·가족 탭(화면 A-07~A-09, A-11, F-01) | | 할 일 |
