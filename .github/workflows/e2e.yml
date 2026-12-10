@@ -62,15 +62,6 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v7
-      # 시뮬레이터 부팅은 몇 분 걸리므로(2분 40초~9분 40초) 빌드와 동시에 진행되게 먼저 시작해 둔다.
-      # bootstatus -b는 꺼져 있으면 켜고 다 켜질 때까지 기다린다. 뒤에서 같은 명령으로 끝나기를 기다린다.
-      - name: 시뮬레이터 켜기 시작
-        working-directory: .
-        run: |
-          device=$(xcrun simctl list devices available --json \
-            | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')))")
-          echo "SIMULATOR=$device" >> "$GITHUB_ENV"
-          nohup xcrun simctl bootstatus "$device" -b > "$RUNNER_TEMP/simulator-boot.log" 2>&1 &
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -105,10 +96,15 @@ jobs:
         with:
           path: ${{ runner.temp }}/e2e-native-ios
           key: ${{ steps.native.outputs.key }}
-      - name: 시뮬레이터가 켜지기를 기다리고 앱 설치
+      # 시뮬레이터는 빌드가 끝난 뒤에 켠다. 빌드와 동시에 켰더니 러너 전체가 느려져 빌드 중 Expo 모듈 스캔이 5초 제한을
+      # 넘겨 실패했다(2026-12-10 PR #42 첫 실행, docs/plans/app.md의 PR 2-1).
+      - name: 시뮬레이터를 켜고 앱 설치
         run: |
-          xcrun simctl bootstatus "$SIMULATOR" -b
-          xcrun simctl install "$SIMULATOR" ios/build/Build/Products/Release-iphonesimulator/zip.app
+          device=$(xcrun simctl list devices available --json \
+            | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl install "$device" ios/build/Build/Products/Release-iphonesimulator/zip.app
       - name: E2E 흐름
         run: maestro test e2e/flows --format junit --output e2e-ios.xml
         env:
