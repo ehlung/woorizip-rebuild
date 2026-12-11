@@ -3,7 +3,7 @@ import { login, ok } from '@woorizip/api-client';
 import { checkLoginInput, describeError, type LoginInputErrors } from '@woorizip/core';
 import { useCanGoBack, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import type { TextInputInstance } from 'react-native';
+import { AccessibilityInfo, type TextInputInstance } from 'react-native';
 import { AppText, Button, Header, Screen, TextField } from '../src/components';
 import { loadRememberedEmail } from '../src/data/remembered-email';
 import { useSession } from '../src/data/session';
@@ -25,6 +25,9 @@ export default function LoginScreen() {
   const [inputErrors, setInputErrors] = useState<LoginInputErrors>({});
   const passwordField = useRef<TextInputInstance>(null);
   const emailEdited = useRef(false);
+  // 요청 중에 다시 보내지 않는다. 단추는 막히지만 비밀번호 칸의 키보드 이동 키는 막히지 않고, 화면이 다시 그려지기 전에
+  // 두 번 눌릴 수도 있어 isPending 대신 ref로 막는다.
+  const sending = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -44,14 +47,29 @@ export default function LoginScreen() {
       const tokens = await ok(login({ email: address, password: secret }));
       await session.signIn(tokens, address);
     },
+    // 기본값(online)은 기기가 오프라인이면 요청을 보내지 않고 연결될 때까지 멈춰 둔다. 그러면 단추가 오류 없이 계속 돌고,
+    // 연결되면 멈춘 로그인이 저절로 나간다. 오프라인이어도 바로 보내 실패시키고 연결 안내를 보여 준다
+    // (TanStack Query 문서 "Network Mode", docs/plans/app.md PR 3-1).
+    networkMode: 'always',
+    onError: (error) => {
+      // 화면 읽기 프로그램에 오류 문구를 읽어 달라고 요청한다. Toast와 같은 방식이다.
+      AccessibilityInfo.announceForAccessibility(describeError(error).message);
+    },
+    onSettled: () => {
+      sending.current = false;
+    },
   });
 
   const submit = () => {
+    if (sending.current) {
+      return;
+    }
     const errors = checkLoginInput(email, password);
     setInputErrors(errors);
     if (errors.email !== undefined || errors.password !== undefined) {
       return;
     }
+    sending.current = true;
     signIn.mutate({ email: email.trim(), password });
   };
 
@@ -92,7 +110,13 @@ export default function LoginScreen() {
         onSubmitEditing={submit}
       />
       {signIn.isError && (
-        <AppText tone="accent" weight="semibold" accessibilityRole="alert" testID="login-error">
+        <AppText
+          tone="accent"
+          weight="semibold"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          testID="login-error"
+        >
           {describeError(signIn.error).message}
         </AppText>
       )}
