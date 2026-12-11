@@ -198,7 +198,8 @@ ADR 0005가 채택되면 확정한다.
 | A-80 | 흐름 테스트에서 업로드 완료부터 답변 READY까지 외부 AI 없이 통과한다 | 미구현 |
 | A-81 | 저장소와 CI 설정에 AWS 액세스 키가 없다 | 미구현 |
 | A-82 | 운영 설정에서는 개발용 예시 데이터 명령을 실행할 수 없다 | 미구현 |
-| A-92 | 앱 화면 흐름을 망가뜨리는 변경을 올리면 그 PR의 E2E 검사(e2e-ios, e2e-android)가 실패한다([ADR 0021](adr/0021-app-e2e-in-ci.md)) | 통과 |
+| A-92 | 앱 화면 흐름을 망가뜨리는 변경을 올리면 그 PR의 E2E 필수 검사(e2e-android)가 실패해 병합할 수 없다([ADR 0021](adr/0021-app-e2e-in-ci.md), [ADR 0022](adr/0022-app-e2e-required-checks.md)) | 통과 |
+| A-93 | 앱은 그 커밋의 iOS E2E(e2e-ios)가 통과했을 때만 테스트 배포된다([ADR 0022](adr/0022-app-e2e-required-checks.md)) | 미구현 |
 
 ### 가입 이메일 인증 ([03-architecture.md](03-architecture.md) 8장)
 

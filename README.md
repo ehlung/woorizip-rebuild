@@ -178,6 +178,8 @@ maestro test e2e/flows                           # 켜져 있는 시뮬레이터
 
 빌드할 때 `E2E_NATIVE_CACHE`에 폴더를 주면(예: `E2E_NATIVE_CACHE=/tmp/e2e-ios sh e2e/build.sh ios`), 처음에는 전체 빌드를 해서 그 폴더에 두고, 다음부터는 네이티브 코드가 그대로일 때 보관한 빌드에 JS만 새로 넣습니다. CI가 이 방식으로 빌드 시간을 줄입니다. 네이티브 코드가 그대로인지 가리는 기준은 [앱 화면 작업 계획](docs/plans/app.md)의 PR 2-1에 있습니다.
 
+CI는 앱이 바뀐 PR마다 Android 에뮬레이터에서 이 흐름을 돌리고, 통과해야 병합할 수 있습니다. iOS 시뮬레이터에서는 main에 병합된 뒤에 돌고, GitHub Actions에서 `e2e` workflow를 직접 실행(Run workflow)해 돌릴 수도 있습니다([ADR 0022](docs/adr/0022-app-e2e-required-checks.md)).
+
 로컬(`local` 프로필)은 메일을 실제로 보내지 않습니다. 가입 인증 코드와 비밀번호 재설정 코드는 API 서버 로그의 "가짜 메일 발송"에서 확인합니다.
 
 영상 업로드는 로컬에서도 개발용 S3 버킷을 씁니다. AWS CLI(2.32.0 이상)로 로그인한 뒤 같은 프로필로 서버를 켭니다. 로그인하지 않아도 서버는 켜지고, 업로드 요청만 실패합니다. 개발용 버킷과 계정은 [답변 작업 계획](docs/plans/answers.md)에 있습니다.
