@@ -32,11 +32,14 @@ class SignupController {
 		this.signup = signup;
 	}
 
-	/** 가입 인증 코드를 메일로 보낸다. 이미 가입된 이메일이어도 응답은 같다. */
+	/**
+	 * 가입 인증 코드를 메일로 보내고 코드의 만료 시각을 돌려준다. 앱의 코드 입력 화면(user-flows 화면 A-14)이 남은 시간을
+	 * 보여 준다. 이미 가입된 이메일이어도 응답은 같다(보내지 않고 저장만 한 코드의 만료 시각).
+	 */
 	@PostMapping("/email-code")
 	@ResponseStatus(HttpStatus.ACCEPTED)
-	void requestCode(@Valid @RequestBody EmailCodeRequest request) {
-		this.signup.requestCode(request.email());
+	EmailCodeResponse requestCode(@Valid @RequestBody EmailCodeRequest request) {
+		return new EmailCodeResponse(this.signup.requestCode(request.email()));
 	}
 
 	/** 코드를 확인하고 가입 확인 값을 발급한다. */
@@ -55,6 +58,9 @@ class SignupController {
 	}
 
 	record EmailCodeRequest(@NotBlank @Email @Size(max = 320) String email) {
+	}
+
+	record EmailCodeResponse(Instant expiresAt) {
 	}
 
 	record VerifyEmailCodeRequest(@NotBlank @Email @Size(max = 320) String email,

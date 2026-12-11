@@ -220,6 +220,10 @@ export interface EmailCodeRequest {
   email: string;
 }
 
+export interface EmailCodeResponse {
+  expiresAt: string;
+}
+
 export interface FamilyInfo {
   createdAt: string;
   familyId: number;
@@ -678,7 +682,7 @@ export const signup = async (signupRequest: SignupRequest, options?: Parameters<
 
 
 export type requestCodeResponse202 = {
-  data: void
+  data: EmailCodeResponse
   status: 202
 }
 
