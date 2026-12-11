@@ -1,0 +1,37 @@
+# 서버가 필요한 흐름. Android E2E에서만 돈다(docs/plans/app.md 정한 것 2026-12-10, PR 3-1).
+# 앱은 http://10.0.2.2:8080으로 이 컴퓨터의 API 서버(local 프로필)를 부르고, 계정은 e2e/create-account.js가 만든다.
+# 계정 값은 셸 환경 변수 MAESTRO_E2E_EMAIL, MAESTRO_E2E_PASSWORD, MAESTRO_E2E_NICKNAME에서 읽는다.
+#
+# 틀린 비밀번호는 같은 문구로 거절되고, 맞게 넣으면 홈에 별명이 보이고 계정의 화면 크기(크게)가 적용된다.
+# 로그아웃한 뒤 다시 로그인 화면을 열면 로그인한 이메일이 채워져 있다.
+appId: com.woorizip.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn:
+    id: "welcome-start"
+- tapOn:
+    id: "login-email"
+- inputText: ${MAESTRO_E2E_EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: "not-the-password"
+- tapOn:
+    id: "login-submit"
+- assertVisible: "이메일 또는 비밀번호가 맞지 않아요."
+- tapOn:
+    id: "login-password"
+- eraseText
+- inputText: ${MAESTRO_E2E_PASSWORD}
+- tapOn:
+    id: "login-submit"
+- assertVisible: "${MAESTRO_E2E_NICKNAME}님, 반가워요."
+- assertVisible: "화면 크기: 크게"
+- tapOn:
+    id: "home-sign-out"
+- tapOn:
+    id: "welcome-start"
+- assertVisible:
+    id: "login-email"
+    text: ${MAESTRO_E2E_EMAIL}

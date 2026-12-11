@@ -10,6 +10,12 @@ set -eu
 platform="${1:?ios 또는 android를 주세요}"
 cd "$(dirname "$0")/.."
 
+# Android E2E는 에뮬레이터에서 컴퓨터의 API 서버를 평문 http(http://10.0.2.2:8080)로 부른다. 이 빌드에서만 평문 http를
+# 허용한다(app.config.js, docs/plans/app.md PR 3-1). native-key.sh도 같은 값으로 키를 계산한다.
+if [ "$platform" = android ]; then
+  export E2E_ALLOW_CLEARTEXT=1
+fi
+
 ios_products=ios/build/Build/Products/Release-iphonesimulator
 android_apk=android/app/build/outputs/apk/release/app-release.apk
 android_res=android/app/build/generated/res/react/release
