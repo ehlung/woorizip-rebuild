@@ -11,15 +11,15 @@
 const fs = require('node:fs');
 
 const api = (process.env.E2E_API_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
-const email = required('MAESTRO_E2E_EMAIL');
-const password = required('MAESTRO_E2E_PASSWORD');
-const nickname = required('MAESTRO_E2E_NICKNAME');
-const log = required('API_LOG');
+// 린트(expo/no-dynamic-env-var)가 process.env를 이름 변수로 읽지 못하게 해서 값을 하나씩 넘긴다.
+const email = required('MAESTRO_E2E_EMAIL', process.env.MAESTRO_E2E_EMAIL);
+const password = required('MAESTRO_E2E_PASSWORD', process.env.MAESTRO_E2E_PASSWORD);
+const nickname = required('MAESTRO_E2E_NICKNAME', process.env.MAESTRO_E2E_NICKNAME);
+const log = required('API_LOG', process.env.API_LOG);
 
 const CONSENTS = ['TERMS_OF_SERVICE', 'PRIVACY_POLICY', 'AI_DATA_TRANSFER', 'AGE_14_OR_OLDER'];
 
-function required(name) {
-  const value = process.env[name];
+function required(name, value) {
   if (value === undefined || value.length === 0) {
     fail(`${name}을 주세요(README의 "서버를 띄우는 Android E2E").`);
   }
