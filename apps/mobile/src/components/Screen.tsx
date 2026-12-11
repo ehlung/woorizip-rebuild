@@ -21,7 +21,11 @@ export function Screen({ children, scroll = false, edges = ['top', 'bottom'] }: 
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: theme.color.background.default }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={content}>{children}</ScrollView>
+        // 키보드가 열린 채 단추를 누르면 키보드만 닫히고 단추가 눌리지 않는 기본값('never')을 바꾼다. iOS는 키보드가
+        // 입력칸을 가리지 않게 스크롤 여백을 맞춘다(React Native ScrollView의 두 속성 설명, docs/plans/app.md PR 3-1).
+        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+          {children}
+        </ScrollView>
       ) : (
         <View style={[{ flex: 1 }, content]}>{children}</View>
       )}
