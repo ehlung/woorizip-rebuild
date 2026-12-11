@@ -11,6 +11,13 @@
 const fs = require('node:fs');
 
 const api = (process.env.E2E_API_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+
+// local 프로필로 켠 이 컴퓨터의 서버만 부른다. 다른 서버를 가리키면 그 서버에 로그인 실패 기록과 가입 메일 요청이 남으므로
+// 주소가 localhost, 127.0.0.1, 10.0.2.2(에뮬레이터에서 본 이 컴퓨터)가 아니면 멈춘다.
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '10.0.2.2']);
+if (!LOCAL_HOSTS.has(new URL(api).hostname)) {
+  fail(`E2E 계정은 이 컴퓨터의 서버에만 만듭니다. E2E_API_URL을 확인하세요: ${api}`);
+}
 // 린트(expo/no-dynamic-env-var)가 process.env를 이름 변수로 읽지 못하게 해서 값을 하나씩 넘긴다.
 const email = required('MAESTRO_E2E_EMAIL', process.env.MAESTRO_E2E_EMAIL);
 const password = required('MAESTRO_E2E_PASSWORD', process.env.MAESTRO_E2E_PASSWORD);
