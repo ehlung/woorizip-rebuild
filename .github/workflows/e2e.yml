@@ -2,7 +2,8 @@
 # (docs/plans/app.md PR 1-4).
 #
 # api.yml, mobile.yml과 같은 이유로 workflow는 모든 PR에서 실행하고, 앱과 관계없는 변경이면 job을 건너뛴다.
-# 처음에는 필수 검사로 두지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다(사용자 결정, 2026-12-08).
+# Android는 PR마다 돌고 e2e-changes와 e2e-android가 main의 필수 검사다. iOS는 main에 병합된 커밋과 수동 실행에서만
+# 돌고, 테스트 배포할 커밋을 가린다(docs/adr/0022-app-e2e-required-checks.md, 사용자 결정 2026-12-11).
 name: e2e
 
 on:
@@ -53,7 +54,8 @@ jobs:
   ios:
     name: e2e-ios
     needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    # PR에서는 건너뛴다. e2e-ios는 필수 검사가 아니다.
+    if: needs.changes.outputs.mobile == 'true' && github.event_name != 'pull_request'
     # Expo SDK 58은 Xcode 26.4 이상이 필요하다. macOS 26 이미지의 기본 Xcode는 26.6이다(runner-images의 macos-26-arm64 목록).
     runs-on: macos-26
     timeout-minutes: 60
@@ -88,8 +90,9 @@ jobs:
         run: sh e2e/build.sh ios
         env:
           E2E_NATIVE_CACHE: ${{ runner.temp }}/e2e-native-ios
-      # 캐시는 같은 키로 덮어쓸 수 없으므로 복원하지 못했을 때만 저장한다. main에서 저장한 캐시는 모든 PR이 복원할 수
-      # 있고, PR에서 저장한 캐시는 그 PR에서만 복원된다(GitHub 문서 "Dependency caching").
+      # 캐시는 같은 키로 덮어쓸 수 없으므로 복원하지 못했을 때만 저장한다. iOS는 main과 수동 실행에서만 돌므로
+      # main에서 저장한 캐시를 다음 main 실행이 쓴다. 다른 브랜치의 수동 실행도 main의 캐시를 복원할 수 있다
+      # (GitHub 문서 "Dependency caching").
       - name: 네이티브 빌드 캐시 저장
         if: steps.restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -121,6 +124,8 @@ jobs:
             apps/mobile/e2e-ios.xml
           if-no-files-found: ignore
 
+  # main push에서도 돈다. PR에서 저장한 캐시는 그 PR에서만 복원되므로, PR이 복원할 main의 캐시는 main 실행이 만든다
+  # (GitHub 문서 "Dependency caching").
   android:
     name: e2e-android
     needs: changes

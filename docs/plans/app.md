@@ -30,6 +30,7 @@ apps/mobile (Expo Router 화면)
 | 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 완료 ([#39](https://github.com/ehlung/woorizip-rebuild/pull/39), 2026-12-09) |
 | 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 완료 ([#41](https://github.com/ehlung/woorizip-rebuild/pull/41), 2026-12-10) |
 | 2-1 | E2E 시간 줄이기: 네이티브 코드가 그대로면 이전 출시용 빌드를 다시 쓰고 JS만 새로 넣기 | | 완료 ([#42](https://github.com/ehlung/woorizip-rebuild/pull/42), 2026-12-11) |
+| 2-2 | E2E 배치: Android E2E를 PR의 필수 검사로 올리고, iOS E2E는 main 병합 뒤와 수동 실행에서 돌리기 | A-92, A-93 | 진행 중 |
 | 3-1 | 로그인과 화면 이동 기반: 시작(화면 A-01), 로그인(화면 A-02), 로그인 상태에 따라 화면 나누기, 한 번 로그인한 이메일 기억, 로그인하면 계정의 화면 크기 적용, 서버를 띄우는 Android E2E | A-76 | 할 일 |
 | 3-2 | 가입(화면 A-04, A-03, A-14, A-15, A-05, A-06), 코드 만료 시각을 응답에 넣기(서버) | | 할 일 |
 | 3-3 | 비밀번호 재설정(화면 A-12, A-13) | | 할 일 |
@@ -40,7 +41,7 @@ apps/mobile (Expo Router 화면)
 | 8 | 내 정보·화면 크기 바꾸기·로그아웃·회원 탈퇴(화면 M-01, M-03, M-07, M-09) | | 할 일 |
 | 9 | 푸시: 알림 권한, 기기 토큰 등록과 해제, 알림을 눌러 화면 열기 | A-06(푸시), A-32 | 할 일 |
 
-가입부터 답변까지 도는 E2E 시나리오(A-01)는 PR 3부터 흐름이 생길 때마다 늘린다. 서버가 필요한 흐름은 Android E2E에서만 돌린다(정한 것 2026-12-10). A-01의 "AI 제목·요약·썸네일 확인"은 AI 워커가 생긴 뒤에 이어 붙인다.
+가입부터 답변까지 도는 E2E 시나리오(A-01)는 PR 3부터 흐름이 생길 때마다 늘린다. 서버가 필요한 흐름은 Android E2E에서만 돌린다(정한 것 2026-12-10). Android E2E는 PR의 필수 검사이고, iOS E2E는 main에 병합된 커밋과 수동 실행에서 돌아 테스트 배포할 커밋을 가린다(정한 것 2026-12-11). A-01의 "AI 제목·요약·썸네일 확인"은 AI 워커가 생긴 뒤에 이어 붙인다.
 
 ## 실기기와 외부 조건
 
@@ -140,7 +141,7 @@ CI(.github/workflows/e2e.yml): 앱이 바뀐 PR마다 iOS(macOS 실행기)와 An
 - 앱 식별자: iOS `bundleIdentifier`와 Android `package`를 `com.woorizip.app`으로 정한다. Apple은 빌드를 올린 뒤에는 번들 ID를 바꿀 수 없고(App Store Connect 도움말 "App information"), Google Play는 application ID를 바꾸면 다른 앱으로 본다(Android 문서 "Configure the app module"). App Store 안에서 겹치는지는 유료 Apple Developer 계정으로 번들 ID를 등록할 때 확인된다.
 - 빌드: `npx expo prebuild`가 ios, android 폴더를 만들고(이미 `.gitignore`에 있음), 그 폴더로 출시용 빌드를 만든다. Expo 문서는 이 빌드가 서명되지 않아 스토어에 낼 수 없다고 한다("Local app development"). E2E에는 충분하다.
 - 첫 흐름: 앱을 켜면 홈의 서비스 이름과 안내 문구가 보인다. 출시용 빌드라 개발용 미리보기 단추는 없다. 가입부터 답변까지의 흐름(A-01)은 PR 3부터 화면이 생길 때마다 늘린다.
-- CI: 앱이 실제로 실행하는 코드가 바뀐 PR마다 돌리되, 처음에는 필수 검사로 두지 않고 병합할 때 기다리지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다. ADR 0016은 앱 화면 테스트를 테스트 배포 전 로컬에서만 돌리기로 했으므로, 바뀐 규칙은 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다.
+- CI: 앱이 실제로 실행하는 코드가 바뀐 PR마다 돌리되, 처음에는 필수 검사로 두지 않고 병합할 때 기다리지 않는다. 몇 번 돌려 안정적인 것을 확인한 뒤 필수 검사로 올린다. ADR 0016은 앱 화면 테스트를 테스트 배포 전 로컬에서만 돌리기로 했으므로, 바뀐 규칙은 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다. 2026-12-11에 Android E2E를 필수 검사로 올리고 iOS E2E를 PR에서 뺐다(아래 "PR 2-2", [ADR 0022](../adr/0022-app-e2e-required-checks.md)).
 - Android는 빌드할 CPU 구조를 고를 수 있게 한다(`ANDROID_ARCHITECTURES`, Gradle의 `-PreactNativeArchitectures`). CI는 에뮬레이터 구조(x86_64)만, Apple Silicon 컴퓨터는 arm64-v8a만 빌드한다.
 - 로컬: Maestro CLI(Homebrew), CocoaPods(iOS 빌드에 필요), Android SDK 명령줄 도구와 에뮬레이터를 설치한다. Android 빌드는 JDK 17로 한다(React Native 문서 "Set Up Your Environment"는 JDK 17을 권하고 더 높은 버전은 문제가 생길 수 있다고 한다). 설치 명령은 루트 README에 있다.
 - 2026-12-09 결과: 같은 흐름이 iOS 시뮬레이터(iPhone 17, Xcode 27.2)와 Android 에뮬레이터(API 34, arm64-v8a)에서 통과했다. 흐름의 기대 문구를 화면에 없는 글자로 바꾸면 실패했다. 처음 빌드는 iOS가 약 5분, Android가 33분(CPU 구조 네 가지, CMake 등 내려받기 포함) 걸렸다. Android를 arm64-v8a 하나만 다시 빌드하면 2분 12초였고(내려받은 도구는 다시 씀), APK에는 그 구조의 라이브러리만 들어갔다. CI 첫 실행(2026-12-09)에서 두 흐름 모두 통과했다. Android는 13분 32초, iOS는 약 35분(출시용 빌드 22분 30초, 시뮬레이터 켜기와 설치 8분 40초, 흐름 2분 50초)이 걸렸다.
@@ -241,6 +242,25 @@ PR #42에서 세 번 돌렸다. 첫 실행은 캐시가 없었고, iOS 시뮬레
 
 첫 실행의 iOS 빌드는 "`ExpoModulesMacros scan-modules` timed out after 5000 ms" 경고 뒤 "Scanning for @ExpoModule classes didn't complete" 오류로 끝났다. expo-modules-autolinking 58.1.0은 이 스캔을 5초 제한으로 부른다(`moduleScanner.ts`의 `scanModules(roots, { timeout: 5000 })`). 시뮬레이터를 켠 뒤의 단계는 모두 main 실행보다 크게 느렸다. setup-node는 1초에서 2분 7초로, 의존성 설치는 28초에서 3분 19초로, Maestro 설치는 10초에서 1분 8초로 늘었고, 출시용 빌드는 main의 19분 40초보다 두 배 넘게 걸린 뒤 실패했다. 시뮬레이터 부팅이 빌드와 실행기 자원을 나눠 쓴 탓으로 보고(판단, 시뮬레이터가 쓴 CPU는 재지 않았다) 시뮬레이터는 예전처럼 빌드가 끝난 뒤 켜도록 되돌렸다. 되돌린 두 번째 실행의 전체 빌드(26분 53초)도 main보다 7분쯤 길었지만 실패하지 않았다. 이 스캔 제한은 호출부에 값이 고정되어 있어, 실행기가 느린 날에는 시뮬레이터 없이도 걸릴 수 있다(판단). 전체 빌드는 네이티브 코드가 바뀐 PR과 main의 첫 실행에서만 한다.
 
+병합 전 마지막 실행(62bdf5b, 2026-12-11)은 세 번째 실행과 비교해 문서만 바뀌었다. Android는 6분 8초에 통과했고, iOS는 빌드를 재사용한 뒤 앱을 켜는 단계에서 실패했다. Maestro 기록에는 XCTest의 "Timed out while evaluating UI query"와 "DeviceUnreachableException: Device became unreachable during deviceInfo"가 남았다. 앱 코드가 같은 직전 실행은 통과했으므로 시뮬레이터 쪽 흔들림으로 본다(판단). 이 실패를 보고 E2E를 어디서 기다릴지 다시 정했다(아래 "PR 2-2").
+
+## PR 2-2: E2E 배치
+
+필수가 아닌 E2E는 병합을 막지 않고, 결과를 보고 고치는 일이 사람의 습관에 달려 있었다. 2026-12-11에 Android E2E를 PR의 필수 검사로 올리고, iOS E2E는 main에 병합된 커밋과 수동 실행에서 돌려 테스트 배포할 커밋을 가리기로 했다(사용자 결정). 비교한 후보와 실행 기록(Android 11번 모두 통과, iOS 11번 중 4번 실패)은 [ADR 0022](../adr/0022-app-e2e-required-checks.md)에 있다.
+
+```txt
+PR: e2e-changes -> e2e-android (필수 검사, 앱이 바뀌지 않으면 건너뜀)
+    e2e-ios는 건너뜀
+main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
+    main 실행이 PR이 복원할 빌드 캐시를 만든다
+테스트 배포(workflow를 만들 때): 그 커밋의 e2e-ios가 통과해야 배포
+```
+
+- `e2e.yml`: `e2e-ios`의 실행 조건에 PR이 아닐 것을 더한다. Android는 그대로 모든 PR과 main push에서 돈다.
+- 저장소 ruleset "main 필수 검사"에 `e2e-changes`와 `e2e-android`를 넣는다. `e2e-changes`도 넣어야 한다. `needs`로 이어진 작업은 앞 작업이 실패하면 건너뛰어지고, 건너뛴 작업은 필수 검사여도 병합을 막지 않기 때문이다(GitHub 문서 "Workflow syntax for GitHub Actions", "Using conditions to control job execution"). ruleset은 이 PR을 병합하기 전에 사용자 확인을 받고 바꾼다.
+- pr-merge 스킬의 필수 검사 목록에 두 검사를 더한다. 자동 병합(`gh pr merge --auto`)이 Android E2E까지 기다린다.
+- 확인: 이 PR에서 `e2e-ios`는 건너뛰고 `e2e-android`는 도는지, ruleset을 바꾼 뒤 이 PR의 병합 조건에 두 검사가 들어가는지 본다. 병합한 뒤 main 실행에서 `e2e-ios`가 도는지 본다.
+
 ## 정한 것
 
 | 날짜 | 내용 | 이유 |
@@ -269,12 +289,12 @@ PR #42에서 세 번 돌렸다. 첫 실행은 캐시가 없었고, iOS 시뮬레
 | 2026-12-07 | 오류 표의 문구는 서버 `ErrorCode`의 문구를 앱 말투(해요체)로 옮기고, 다음 행동은 다시 시도, 다시 로그인, 입력 고치기 셋으로 나눈다. 문구는 화면 PR에서 실제 화면에 놓아 보고 고친다 | 판단. 문구의 뜻은 서버와 같게 두고 말투만 앱에 맞춘다. 오류 상태에는 항상 다음 행동을 보여 준다(ADR 0015) |
 | 2026-12-08 | 앱 식별자는 `com.woorizip.app`이다 | 사용자 결정. 기존 팀 프로젝트는 웹 앱이라 쓰던 값이 없고, 팀원 누구도 이 이름을 쓰지 않는다. `com.`은 필수가 아니고, 도메인을 거꾸로 쓰는 관례에서 흔한 모양이다 |
 | 2026-12-08 | E2E는 출시용 빌드(Release)를 직접 만들어 시뮬레이터와 에뮬레이터에 설치하고 돌린다 | 사용자 결정. JS가 앱 안에 들어가 Metro 없이 돌아 실제 앱과 가장 가깝다. Expo Go에서 여는 방법은 빌드가 없어 빠르지만 Expo Go 안에서 도는 앱이라 실제 앱과 다르고, 푸시처럼 Expo Go에서 안 되는 기능은 나중에 바꿔야 한다 |
-| 2026-12-08 | E2E CI는 앱이 바뀐 PR마다 돌리고, 처음에는 필수 검사로 두지 않는다 | 사용자 결정. E2E는 단위 테스트보다 느리고 흔들릴 수 있다. 몇 번 돌려 안정적이면 필수 검사로 올린다. ADR 0016과 달라 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다 |
+| 2026-12-08 | E2E CI는 앱이 바뀐 PR마다 돌리고, 처음에는 필수 검사로 두지 않는다(2026-12-11 바뀜) | 사용자 결정. E2E는 단위 테스트보다 느리고 흔들릴 수 있다. 몇 번 돌려 안정적이면 필수 검사로 올린다. ADR 0016과 달라 [ADR 0021](../adr/0021-app-e2e-in-ci.md)로 썼다 |
 | 2026-12-08 | 이 컴퓨터에 Maestro와 Android SDK(명령줄 도구, 에뮬레이터)를 설치한다 | 사용자 결정. Android 흐름도 로컬에서 고치고 확인할 수 있다 |
 | 2026-12-09 | E2E 빌드 스크립트는 `expo prebuild` 뒤에 `package.json`을 원래대로 되돌린다 | 판단. prebuild가 `ios`, `android` 스크립트를 `expo start --ios`에서 `expo run:ios`로 바꾸는데, 이를 막는 옵션이 없다(`npx expo prebuild --help`). 개발할 때는 지금처럼 Expo Go로 연다 |
 | 2026-12-09 | Android SDK의 에뮬레이터는 SDK 안에 설치한 `cmdline-tools;latest`의 avdmanager로 만든다 | 겪은 문제. Homebrew로 설치한 avdmanager는 `~/Library/Android/sdk`에 받은 시스템 이미지를 찾지 못하고 "null"만 냈다. SDK 안의 avdmanager로는 만들어졌다 |
 | 2026-12-09 | CI의 expo-doctor는 오프라인 모드(`EXPO_OFFLINE=1`)로 돌린다. Expo의 새 패치는 로컬에서 `npm run doctor`로 보고 따로 올린다 | 사용자 결정. PR 1-4의 mobile-test가 이 PR과 관계없이 실패했다. Expo가 SDK 58의 새 패치(expo 58.1.2, expo-router 58.0.35, react-native-screens 4.31.0 등)를 내자, expo-doctor가 설치된 버전을 그 최신 버전과 비교했기 때문이다. mobile-test는 필수 검사라 이대로면 Expo가 패치를 낼 때마다 상관없는 앱 PR도 막힌다. 오프라인 모드는 설치된 SDK가 정한 버전과 비교하며, 설치된 react-native-screens의 버전을 바꾸면 여전히 실패하는 것을 확인했다 |
-| 2026-12-09 | E2E는 기다리지 않고 병합한다. E2E는 앱이 실제로 실행하는 코드가 바뀐 PR만 돌리고, 테스트 파일, 타입 검사 고정 파일, 린트와 테스트 설정, 문서만 바뀌면 건너뛴다 | 사용자 결정. 첫 CI 실행에서 Android가 13분 32초, iOS가 25분 넘게 걸려 PR마다 기다리면 시간이 너무 든다고 했다. E2E는 필수 검사가 아니라 병합을 막지 않는다. 경로 조건은 예시 파일 목록 14가지로 의도대로 가르는지 확인했다. 빌드 캐시는 필수 검사로 올릴지 정할 때 본다(ADR 0021 후속 작업) |
+| 2026-12-09 | E2E는 기다리지 않고 병합한다(2026-12-11 바뀜). E2E는 앱이 실제로 실행하는 코드가 바뀐 PR만 돌리고, 테스트 파일, 타입 검사 고정 파일, 린트와 테스트 설정, 문서만 바뀌면 건너뛴다 | 사용자 결정. 첫 CI 실행에서 Android가 13분 32초, iOS가 25분 넘게 걸려 PR마다 기다리면 시간이 너무 든다고 했다. E2E는 필수 검사가 아니라 병합을 막지 않는다. 경로 조건은 예시 파일 목록 14가지로 의도대로 가르는지 확인했다. 빌드 캐시는 필수 검사로 올릴지 정할 때 본다(ADR 0021 후속 작업) |
 | 2026-12-09 | PR 2의 녹화 확인은 Xcode로 만든 개발용 빌드로 iPhone에서 한다 | 사용자 결정. 실제 앱과 같은 방식이다. Expo Go도 같은 expo-camera를 담고 있지만, 스토어의 Expo Go가 SDK 58을 지원하는지는 문서로 확인하지 못했다 |
 | 2026-12-09 | iOS 카메라와 마이크 권한 문구는 PR 2에서는 임시로 두고, 실제 촬영 화면(PR 6)에서 다시 정한다 | 사용자 결정. 문구는 app.json에 들어가 앱 전체에 쓰이므로 촬영 화면과 함께 정한다 |
 | 2026-12-10 | iOS 녹화는 `videoQuality="720p"`, `codec: 'avc1'`, `videoBitrate: 3_500_000`을 함께 준다 | 판단. iPhone 실기기 결과(아래 "PR 2 결과"), 아무것도 주지 않으면 HEVC 1080p 약 10Mbps, H.264만 주면 1080p 약 15.4Mbps, 720p와 H.264만 주면 약 7.6Mbps로 3분에 100MB를 넘는다. 셋을 함께 주면 720x1280, H.264, 약 3.5Mbps다. `videoQuality`는 타입 설명에 Android 전용이라고 되어 있지만 expo-camera 58.0.14의 iOS 코드는 이 값으로 녹화 해상도(`AVCaptureSession.Preset.hd1280x720`)를 정하고, 값이 없으면 1080p를 쓴다(`CameraViewModule.swift`, `CameraRecordingOptions.swift`) |
@@ -292,6 +312,7 @@ PR #42에서 세 번 돌렸다. 첫 실행은 캐시가 없었고, iOS 시뮬레
 | 2026-12-10 | PR 3을 시작하기 전에 E2E 한 번의 시간을 줄이는 PR(2-1)을 먼저 한다 | 사용자 결정. 서버를 띄우는 흐름이 더해지기 전에 지금 시간부터 줄인다. ADR 0021은 빌드 캐시를 필수 검사로 올릴지 정할 때 보기로 했었다 |
 | 2026-12-10 | E2E 빌드는 네이티브 코드가 그대로면(키가 같으면) 이전 출시용 빌드를 다시 쓰고 JS 번들만 새로 넣는다. Maestro의 iOS 드라이버 시작 시간 제한은 300초로 늘린다. 방법은 위 "PR 2-1" | 판단. 출시용 빌드 시간의 대부분이 네이티브 컴파일이고, 앞으로의 화면 PR은 대부분 JS만 바꿀 것으로 본다. 로컬에서 같은 JS로 재사용한 결과가 전체 빌드와 같았다(위 "PR 2-1 로컬 확인"). 300초는 기본값 120초를 넘겨 실패한 실행(시뮬레이터 준비 9분 40초)을 보고 넉넉히 잡은 값이다 |
 | 2026-12-10 | iOS 시뮬레이터는 출시용 빌드가 끝난 뒤에 켠다. 작업을 시작할 때 켜서 빌드와 동시에 부팅하던 방법은 되돌린다 | 겪은 문제. 동시에 켠 CI 첫 실행에서 모든 단계가 느려졌고, 빌드 중 Expo 모듈 스캔이 5초 제한을 넘겨 iOS 빌드가 실패했다(위 "PR 2-1 CI 확인"). 아끼려던 시간은 시뮬레이터 준비 2분 40초(흔들린 실행에서 9분 40초)였다 |
+| 2026-12-11 | Android E2E(`e2e-changes`, `e2e-android`)를 main의 필수 검사로 둔다. iOS E2E는 PR에서 돌리지 않고 main에 병합된 커밋과 수동 실행에서 돌려, 테스트 배포할 커밋을 가린다 | 사용자 결정. 필수가 아닌 E2E는 병합을 막지 않아, 결과를 보고 고치는 일이 사람의 습관에 달린다. 사용자는 병합 흐름이 누가 지켜보지 않아도 설명되어야 한다고 했다. 2026-12-09~11에 Android는 11번 모두 통과했고, iOS는 4번 실패했는데 그중 셋은 앱과 관계없는 실행기와 시뮬레이터 문제였다. 0021의 규칙을 바꾸므로 [ADR 0022](../adr/0022-app-e2e-required-checks.md)로 썼다 |
 
 ## 남은 일
 
@@ -305,7 +326,8 @@ PR #42에서 세 번 돌렸다. 첫 실행은 캐시가 없었고, iOS 시뮬레
 - 배치 토큰(ADR 0015의 `layout.gridColumns` 등): 단계마다 칸 수가 달라지는 화면이 아직 없어 만들지 않았다. 시점: PR 7(보관함)
 - 그림자와 움직임 토큰(03-architecture 10장): 지금 공통 컴포넌트는 쓰지 않는다. 시점: 그림자나 움직임을 처음 쓰는 화면 PR
 - Android 에뮬레이터에서 로컬 API 서버 주소: 2026-12-10 확인했다. 에뮬레이터 안의 127.0.0.1은 에뮬레이터 자신이고, 컴퓨터의 localhost는 `10.0.2.2`로 닿는다(Android 문서 "Emulator networking address": "Special alias to your host loopback interface"). 출시용 빌드는 평문 http를 허용하는 설정(`usesCleartextTraffic`)이 생성된 개발용 매니페스트에만 있다. 그래서 Android E2E 빌드에서 이 주소를 쓰려면 따로 켜야 할 것으로 본다(판단, Android의 기본값은 문서로 확인하지 못함). 시점: 서버를 부르는 첫 흐름이 생기는 PR 3-1에서 `.env.example`에 적고 E2E 빌드에 반영한다
-- E2E를 필수 검사로 올릴지: CI 실행 시간과 흔들림을 보고 정한다. 2026-12-09 main 실행에서 iOS가 한 번 흔들렸다(위 "PR 2-1"). 2026-12-10 PR #42 첫 실행의 iOS 빌드는 Expo 모듈 스캔의 5초 제한에 걸려 실패했다(위 "PR 2-1 CI 확인"). 시점: PR 2-1을 병합하고 몇 번 실행을 본 뒤, PR 3-1을 병합하기 전에 사용자에게 묻는다(ADR 0021)
+- E2E를 필수 검사로 올릴지: CI 실행 시간과 흔들림을 보고 정한다. 2026-12-09 main 실행에서 iOS가 한 번 흔들렸다(위 "PR 2-1"). 2026-12-10 PR #42 첫 실행의 iOS 빌드는 Expo 모듈 스캔의 5초 제한에 걸려 실패했다(위 "PR 2-1 CI 확인"). 시점: PR 2-1을 병합하고 몇 번 실행을 본 뒤, PR 3-1을 병합하기 전에 사용자에게 묻는다(ADR 0021). 2026-12-11 정했다. Android E2E를 필수 검사로 올리고 iOS E2E는 PR에서 뺐다(PR 2-2, [ADR 0022](../adr/0022-app-e2e-required-checks.md))
+- 테스트 배포를 iOS E2E에 묶기: 테스트 배포 workflow가 아직 없어 iOS E2E 결과가 막는 것이 없다. 그 workflow를 만들 때 배포할 커밋의 `e2e-ios`가 통과했는지를 조건으로 넣는다. 앱과 관계없는 커밋은 `e2e-ios`를 건너뛰므로, 그런 커밋을 배포할 때 무엇을 볼지도 함께 정한다. 시점: STATUS 로드맵 1단계의 지인 대상 테스트 배포를 준비하는 PR([ADR 0022](../adr/0022-app-e2e-required-checks.md) 후속 작업)
 - Expo SDK 58의 새 패치로 올리기(2026-12-09에 expo 58.1.2, expo-router 58.0.35, expo-secure-store 58.0.4, expo-status-bar 58.0.6, react-native-screens 4.31.0이 나옴): `npx expo install --fix`로 올리고 E2E로 확인한다. 시점: PR 1-4를 병합한 직후 작은 PR로. 2026-12-09 처리했다. react-native 0.88.2도 함께 올라갔고, 온라인과 오프라인 expo-doctor가 모두 통과했다
 - npm audit의 남은 22건(모두 보통):
   - 테스트 도구(jest, jest-expo) 아래의 glob 19건은 앱 번들에 들어가지 않는다. npm이 제안하는 고침은 jest를 30.4.2로, jest-expo를 56.0.0으로 바꾸는 것이고, jest-expo 56은 SDK 58이 기대하는 버전(~58.0.16)이 아니라 받지 않는다. 시점: jest-expo가 고친 glob을 쓰는 버전을 내면 `npx expo install --fix`로 받는다
