@@ -1,12 +1,10 @@
-import type { ScreenSize } from '@woorizip/design-tokens';
 import { View } from 'react-native';
 import { AppText, Button, QueryView, Screen } from '../../src/components';
 import { useMyAccount } from '../../src/data/account';
 import { useSession } from '../../src/data/session';
 import { DevLinks } from '../../src/dev/DevLinks';
 import { useTheme } from '../../src/theme/ScreenSizeProvider';
-
-const stepLabel: Record<ScreenSize, string> = { small: '작게', medium: '보통', large: '크게' };
+import { screenSizeLabel } from '../../src/theme/screen-size-label';
 
 /**
  * 임시 홈. 실제 홈("이번 주 얼굴들")은 docs/plans/app.md의 PR 5에서 만든다. 로그인을 확인할 수 있게 별명과 지금 화면 크기
@@ -25,7 +23,7 @@ export default function HomeScreen() {
               {`${me.nickname}님, 반가워요.`}
             </AppText>
             <AppText tone="secondary">앱 화면을 만드는 중이에요.</AppText>
-            <AppText tone="secondary">{`화면 크기: ${stepLabel[theme.step]}`}</AppText>
+            <AppText tone="secondary">{`화면 크기: ${screenSizeLabel[theme.step]}`}</AppText>
           </View>
         )}
       </QueryView>

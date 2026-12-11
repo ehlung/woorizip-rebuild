@@ -1,4 +1,4 @@
-import { type ScreenSize, screenSizes } from '@woorizip/design-tokens';
+import { screenSizes } from '@woorizip/design-tokens';
 import { Redirect, useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
@@ -20,8 +20,8 @@ import {
   useToast,
 } from '../../src/components';
 import { useTheme } from '../../src/theme/ScreenSizeProvider';
+import { screenSizeLabel } from '../../src/theme/screen-size-label';
 
-const stepLabel: Record<ScreenSize, string> = { small: '작게', medium: '보통', large: '크게' };
 
 /**
  * 공통 컴포넌트를 지금 단계로 한눈에 보는 개발용 화면(ADR 0015 후속 작업). 단계를 바꾸면 앱을 다시 시작하지 않아도
@@ -46,7 +46,7 @@ export default function ComponentsPreview() {
         {screenSizes.map((step) => (
           <View key={step} style={{ flex: 1 }}>
             <Button
-              label={stepLabel[step]}
+              label={screenSizeLabel[step]}
               variant={theme.step === step ? 'primary' : 'secondary'}
               onPress={() => theme.setStep(step)}
             />
