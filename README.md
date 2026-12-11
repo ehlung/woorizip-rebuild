@@ -193,7 +193,7 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 maestro test e2e/flows e2e/server-flows
 ```
 
-에뮬레이터 안에서 이 컴퓨터는 `10.0.2.2`입니다. Android는 출시용 빌드에서 평문 http를 막으므로, `e2e/build.sh`가 Android E2E 빌드에서만 평문 http를 허용합니다(`app.config.js`). 다른 빌드에는 들어가지 않습니다.
+에뮬레이터 안에서 이 컴퓨터는 `10.0.2.2`입니다. Android는 출시용 빌드에서 평문 http를 막으므로, `e2e/build.sh`가 Android E2E 빌드에서만 평문 http를 허용합니다(`app.config.js`). 이 설정은 빌드 스크립트가 만든 `apps/mobile/android` 폴더에 남으므로, E2E 빌드 뒤에 다른 Android 빌드를 할 때는 먼저 `npx expo prebuild --platform android --clean`으로 폴더를 다시 만듭니다. 계정 스크립트는 이 컴퓨터의 서버(localhost, 127.0.0.1, 10.0.2.2)만 부릅니다.
 
 CI는 앱이나 서버가 바뀐 PR마다 Android 에뮬레이터에서 두 폴더의 흐름을 돌리고, 통과해야 병합할 수 있습니다. 이때 PostgreSQL과 API 서버도 함께 띄웁니다. iOS 시뮬레이터에서는 서버 없이 도는 흐름만 main에 병합된 뒤에 돌고, GitHub Actions에서 `e2e` workflow를 직접 실행(Run workflow)해 돌릴 수도 있습니다([ADR 0022](docs/adr/0022-app-e2e-required-checks.md)).
 
