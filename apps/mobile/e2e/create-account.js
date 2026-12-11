@@ -1,4 +1,4 @@
-// 서버를 부르는 E2E 흐름(e2e/flows/server)이 로그인할 계정을 가입 API로 만든다(docs/plans/app.md PR 3-1).
+// 서버를 부르는 E2E 흐름(e2e/server-flows)이 로그인할 계정을 가입 API로 만든다(docs/plans/app.md PR 3-1).
 // 쓰는 법: API_LOG=<API 서버 로그 파일> node e2e/create-account.js   (apps/mobile에서)
 //
 // - API 서버는 local 프로필로 켜 두고 출력을 API_LOG 파일로 남긴다. local 프로필은 메일을 보내지 않고 본문을 로그에
