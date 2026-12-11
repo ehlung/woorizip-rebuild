@@ -29,7 +29,7 @@ apps/mobile (Expo Router 화면)
 | 1-3 | 데이터 기반: 공통 HTTP 계층, 토큰 저장(SecureStore), 401이면 재발급을 한 번만, TanStack Query, 오류 코드를 화면 처리로 바꾸는 표, 불러오기 실패를 공통 오류 상태로 보여 주는 장치 | A-27, A-29, A-45, A-77 | 완료 ([#38](https://github.com/ehlung/woorizip-rebuild/pull/38), 2026-12-08) |
 | 1-4 | E2E 도구: Maestro, 앱이 켜지는 첫 흐름, iOS 시뮬레이터와 Android 에뮬레이터에서 도는 CI | | 완료 ([#39](https://github.com/ehlung/woorizip-rebuild/pull/39), 2026-12-09) |
 | 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 완료 ([#41](https://github.com/ehlung/woorizip-rebuild/pull/41), 2026-12-10) |
-| 2-1 | E2E 시간 줄이기: 네이티브 코드가 그대로면 이전 출시용 빌드를 다시 쓰고 JS만 새로 넣기 | | 진행 중 |
+| 2-1 | E2E 시간 줄이기: 네이티브 코드가 그대로면 이전 출시용 빌드를 다시 쓰고 JS만 새로 넣기 | | 완료 ([#42](https://github.com/ehlung/woorizip-rebuild/pull/42), 2026-12-11) |
 | 3-1 | 로그인과 화면 이동 기반: 시작(화면 A-01), 로그인(화면 A-02), 로그인 상태에 따라 화면 나누기, 한 번 로그인한 이메일 기억, 로그인하면 계정의 화면 크기 적용, 서버를 띄우는 Android E2E | A-76 | 할 일 |
 | 3-2 | 가입(화면 A-04, A-03, A-14, A-15, A-05, A-06), 코드 만료 시각을 응답에 넣기(서버) | | 할 일 |
 | 3-3 | 비밀번호 재설정(화면 A-12, A-13) | | 할 일 |
