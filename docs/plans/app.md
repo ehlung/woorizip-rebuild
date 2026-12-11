@@ -31,7 +31,7 @@ apps/mobile (Expo Router 화면)
 | 2 | 녹화 형식 실기기 확인: 개발용 화면에서 3분 녹화, 파일의 해상도·코덱·컨테이너·크기를 iPhone에서 확인 | A-12, A-30(iOS) | 완료 ([#41](https://github.com/ehlung/woorizip-rebuild/pull/41), 2026-12-10) |
 | 2-1 | E2E 시간 줄이기: 네이티브 코드가 그대로면 이전 출시용 빌드를 다시 쓰고 JS만 새로 넣기 | | 완료 ([#42](https://github.com/ehlung/woorizip-rebuild/pull/42), 2026-12-11) |
 | 2-2 | E2E 배치: Android E2E를 PR의 필수 검사로 올리고, iOS E2E는 main 병합 뒤와 수동 실행에서 돌리기 | A-92, A-93 | 완료 ([#43](https://github.com/ehlung/woorizip-rebuild/pull/43), 2026-12-11) |
-| 3-1 | 로그인과 화면 이동 기반: 시작(화면 A-01), 로그인(화면 A-02), 로그인 상태에 따라 화면 나누기, 한 번 로그인한 이메일 기억, 로그인하면 계정의 화면 크기 적용, 서버를 띄우는 Android E2E | A-76 | 할 일 |
+| 3-1 | 로그인과 화면 이동 기반: 시작(화면 A-01), 로그인(화면 A-02), 로그인 상태에 따라 화면 나누기, 한 번 로그인한 이메일 기억, 로그인하면 계정의 화면 크기 적용, 서버를 띄우는 Android E2E | A-76 | 진행 중 |
 | 3-2 | 가입(화면 A-04, A-03, A-14, A-15, A-05, A-06), 코드 만료 시각을 응답에 넣기(서버) | | 할 일 |
 | 3-3 | 비밀번호 재설정(화면 A-12, A-13) | | 할 일 |
 | 4 | 가족 만들기·참여·초대 코드 공유·가족 탭(화면 A-07~A-09, A-11, F-01) | | 할 일 |
@@ -263,6 +263,56 @@ main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
 - pr-merge 스킬의 필수 검사 목록에 두 검사를 더한다. 자동 병합(`gh pr merge --auto`)이 Android E2E까지 기다린다.
 - 확인: 이 PR에서 `e2e-ios`는 건너뛰고 `e2e-android`는 도는지, ruleset을 바꾼 뒤 이 PR의 병합 조건에 두 검사가 들어가는지 본다. 병합한 뒤 main 실행에서 `e2e-ios`가 도는지 본다.
 - 2026-12-11 결과: #43에서 `e2e-ios`는 건너뛰었고 `e2e-android`는 돌았다. `e2e-android`는 main 실행(41d1095)이 저장한 캐시를 복원해 빌드를 재사용했고(로그의 "네이티브 빌드를 다시 쓰고 JS만 새로 넣었다"), 5분 38초(출시용 빌드 2분 51초)에 통과했다. PR이 main의 캐시를 복원하는 것을 이 실행으로 처음 확인했다.
+
+## PR 3-1: 로그인과 화면 이동 기반
+
+로그아웃 상태로 앱을 켜면 시작 화면(화면 A-01)과 로그인 화면(화면 A-02)이 보이고, 로그인 상태면 홈이 보이게 화면을 나눈다. 로그인하면 계정의 화면 크기 단계를 적용하고, 로그인한 이메일을 기기에 기억한다. 서버가 필요한 첫 E2E 흐름(로그인)을 Android에서 API 서버와 DB를 띄워 돌린다.
+
+```txt
+앱 시작
+  -> 글꼴을 불러오고 SecureStore에서 refresh token을 읽는 동안 시작 화면(splash)을 그대로 둔다
+  -> 로그인 상태(useSession().status)로 Expo Router의 화면 묶음을 고른다 (Stack.Protected)
+       로그아웃: welcome (화면 A-01) -> login (화면 A-02)
+       로그인: (app) 묶음. 지금은 임시 홈 하나. 탭(홈, 보관함, 가족, 내 정보)은 화면 PR에서 이 묶음 안에 만든다
+로그인 단추
+  -> POST /auth/login -> startSession (refresh token은 SecureStore, access token은 메모리)
+  -> 입력한 이메일을 기기에 기억한다 (AsyncStorage woorizip.lastEmail)
+  -> GET /me -> 계정의 화면 크기 단계를 적용하고 기기에 저장한다 (A-76의 일부)
+  -> 로그인 상태로 바뀌면 Stack.Protected가 로그아웃 화면을 막고 홈으로 옮긴다
+```
+
+```txt
+서버를 띄우는 Android E2E (로컬과 CI가 같은 순서)
+  PostgreSQL: 로컬은 docker compose, CI는 서비스 컨테이너
+  API 서버: local 프로필, 8080 포트, 로그를 파일로 남긴다
+  e2e/create-account.sh: 가입 API로 E2E 계정을 만든다 (인증 코드는 서버 로그의 가짜 메일에서 읽는다)
+  출시용 빌드: EXPO_PUBLIC_API_URL=http://10.0.2.2:8080, 평문 http는 E2E 빌드에서만 허용한다
+  Maestro: e2e/flows (서버 없이, iOS와 Android) + e2e/flows/server (서버가 필요함, Android만)
+```
+
+- 화면 나누기: Expo Router 문서 "Authentication"의 방법대로 `Stack.Protected`의 `guard`로 나눈다. 로그인 상태가 바뀌어 지금 화면이 막히면 묶음의 첫 화면(anchor)이나 갈 수 있는 첫 화면으로 옮겨진다("the user is redirected to the anchor route (usually the index screen)"). 화면마다 로그인 여부를 보고 이동시키는 코드를 두지 않는다. SecureStore를 읽는 동안은 시작 화면(splash)을 그대로 둔다(같은 문서: "keep the splash screen visible until authentication loads").
+- 가족 유무로 나누기: user-flows A 흐름은 로그인한 뒤 가족이 있으면 홈, 없으면 가족 연결로 간다. 가족 연결 화면(화면 A-07)은 PR 4에서 만들므로, 이번에는 가족 유무와 관계없이 임시 홈으로 보낸다(판단).
+- 시작 화면(화면 A-01): 로고 자리에 서비스 이름 글자를 두고, 소개 문구와 시작하기 단추를 둔다. 앱 아이콘 그림은 아직 Expo 기본 그림이라 쓰지 않는다(판단).
+- 로그인 화면(화면 A-02): 이메일, 비밀번호, 로그인 단추. user-flows 5장의 주요 행동에 있는 이메일 가입과 비밀번호 찾기 단추는 그 화면을 만드는 PR 3-2, 3-3에서 화면과 함께 넣는다(판단, 아침 확인 필요). 아직 없는 화면으로 가는 단추를 두면 눌러도 아무 일이 없거나 "준비 중" 안내가 생기고, 테스트가 곧 지울 동작을 확인하게 된다. 자리는 로그인 단추 아래의 보조 단추 두 개로 정해 두고, 이름은 user-flows B 흐름의 "비밀번호를 잊었어요"를 쓴다.
+- 입력 검사: 앱은 빈 칸과 `@`가 없는 이메일만 막고 나머지는 서버에 맡긴다. 오류는 로그인 단추 위에 화면 읽기 프로그램이 바로 읽는 문구(`accessibilityRole="alert"`)로 보여 준다. 문구는 오류 표(packages/core)를 쓴다. 로그인 실패(`LOGIN_FAILED`)는 이메일이 없을 때와 비밀번호가 틀렸을 때 같다(A-47).
+- 잠긴 시간: 서버는 `LOGIN_LOCKED`, `INVITE_CODE_LOCKED`, `RETAKE_LIMIT_EXCEEDED`에 `Retry-After`(초)를 준다(`ApiException.retryAfter`). `ApiError`가 이 값을 읽게 하고, 오류 표가 잠긴 코드의 "잠시 뒤에"를 "30초 뒤에", "2분 뒤에"처럼 바꾼다. 60초 이상은 분으로 올림한다(판단). auth.md의 정한 것(2026-11-26)이 이 표시를 위해 남은 시간을 주기로 했었다.
+- 이메일 기억: auth.md 남은 일의 "앱이 한 번 로그인한 기기에서 이메일을 기억해 로그인과 비밀번호 찾기 화면에 미리 채운다"를 여기서 한다. 세션을 시작할 때(로그인, PR 3-2의 가입) 이메일을 AsyncStorage(`woorizip.lastEmail`)에 두고, 로그인 화면을 열 때 채운다. 로그아웃해도 지우지 않는다. 이메일을 잊은 사용자를 돕는 것이 목적이기 때문이다. 회원 탈퇴 때 지우는 것은 탈퇴 화면(PR 8)에서 한다. SecureStore가 아니라 AsyncStorage에 두는 것은, 이메일만으로는 로그인할 수 없고 화면 크기 단계와 같은 곳에 두면 되기 때문이다(판단). 비밀번호는 저장하지 않는다.
+- 계정의 화면 크기: `GET /me`가 `screenSize`(`SMALL`, `MEDIUM`, `LARGE`, 필수 필드)를 준다(`MyAccountService.MyAccount`). 세션을 시작할 때 한 번 불러 단계를 적용하고 기기에 저장한 뒤 로그인 상태로 바꾼다. 홈이 처음부터 계정의 단계로 그려진다. `/me`가 실패하면 기기의 단계를 그대로 두고 로그인은 진행한다(판단). 앱을 다시 켤 때는 기기에 저장된 단계를 쓴다(ADR 0015 "로그인 전 화면은 기기에 저장된 단계"). A-76("다른 기기에서 로그인하면 마지막으로 고른 단계가 적용된다")은 고른 단계를 계정에 저장하는 일(PR 8의 서버 API와 내 정보 화면)이 있어야 성립하므로 이번에는 `미구현`으로 둔다.
+- 임시 홈: 로그인을 확인할 수 있게 별명과 지금 화면 크기 단계를 보여 주고, 로그아웃 단추를 둔다. 로그아웃의 원래 자리는 내 정보 > 계정(화면 M-07, PR 8)이다. 홈은 PR 5에서 바뀐다(판단). E2E는 로그아웃한 뒤 로그인 화면에 이메일이 채워지는지까지 본다.
+- 개발용 화면 단추(컴포넌트 미리보기, 녹화 형식 확인)는 서버 없이도 열 수 있게 시작 화면에도 둔다. 지금처럼 개발 빌드에서만 보인다.
+- 평문 http: 에뮬레이터는 `http://10.0.2.2:8080`으로 컴퓨터의 API 서버에 닿는다(남은 일의 2026-12-10 확인). Android 9 이상은 평문 http가 기본으로 꺼져 있다(Expo 문서 "BuildProperties"의 `usesCleartextTraffic`: "For Android 9 and above, the default platform-specific value is `false`"). expo-build-properties의 `android.usesCleartextTraffic`으로 켜되, `app.config.js`가 `E2E_ALLOW_CLEARTEXT=1`일 때만 이 플러그인을 더한다. Expo 문서 "Configuration"은 `app.config.js`가 app.json을 받아(`({ config })`) 환경 변수로 설정을 바꾸는 방법을 보여 준다. `e2e/build.sh`와 `e2e/native-key.sh`가 Android일 때 이 값을 켜서, 네이티브 빌드 키도 이 설정을 포함해 계산된다.
+  - 버린 방법: 항상 켜기는 운영 빌드도 평문 http를 허용한다. 네트워크 보안 설정 파일로 `10.0.2.2`만 허용하는 방법은 더 좁지만 expo-build-properties에 그 옵션이 없어 config plugin을 직접 써야 한다. E2E 빌드에서만 켜므로 `usesCleartextTraffic`으로 충분하다고 본다(판단).
+- 서버가 필요한 흐름 나누기: Maestro는 폴더를 주면 그 폴더 바로 아래의 흐름만 돌리고 하위 폴더는 건너뛴다(Maestro 문서 "Tags": "ignores subfolders to prevent accidental execution of nested or utility Flows"). `maestro test`는 폴더를 여러 개 받는다(`--help`의 `<flowFiles>...`). 서버 없는 흐름은 `e2e/flows`에, 서버가 필요한 흐름은 `e2e/flows/server`에 두고, iOS는 지금처럼 `maestro test e2e/flows`, Android는 `maestro test e2e/flows e2e/flows/server`로 돌린다. 태그(`--exclude-tags`)는 명령에서 태그를 빠뜨리면 서버 없는 iOS에서도 서버 흐름이 돌지만, 폴더로 나누면 기본 명령이 서버 없이 안전하다(판단).
+- E2E 계정: 저장소에 개발용 예시 데이터 명령은 없다(apps/api와 README 검색). 가입 API를 차례로 부르는 스크립트(`e2e/create-account.sh`)를 둔다. 인증 코드는 local 프로필의 가짜 메일 발송(`FakeMailGateway`)이 로그에 쓰는 "가짜 메일 발송" 본문에서 읽는다. 이미 그 계정으로 로그인되면 만들지 않아 로컬에서 여러 번 돌릴 수 있다. DB에 직접 넣는 방법은 BCrypt 해시와 동의 기록을 따로 만들어야 하고 표가 바뀌면 같이 고쳐야 해서 쓰지 않는다. 계정 화면 크기는 크게로 만든다. 기본(보통)과 달라야 로그인할 때 적용됐는지 E2E에서 보인다.
+- E2E 계정의 이메일과 비밀번호는 `MAESTRO_E2E_EMAIL`, `MAESTRO_E2E_PASSWORD` 환경 변수 하나로 스크립트와 흐름이 함께 읽는다. Maestro는 `MAESTRO_`로 시작하는 셸 환경 변수를 흐름에서 쓸 수 있게 한다(Maestro 문서 "Parameters and constants"). 테스트용 값이라 비밀값이 아니다.
+- CI(`e2e-android`): PostgreSQL 서비스 컨테이너(docker compose와 같은 `pgvector/pgvector:pg17`), JDK 25(API 서버)와 JDK 17(Android 빌드)을 함께 설치한다. setup-java는 마지막에 설치한 JDK가 기본이 되고 다른 JDK는 `JAVA_HOME_<major>_<arch>`로 찾는다(setup-java 문서 "Advanced usage"). API 서버는 jar로 만들어 local 프로필로 켜 두고, 에뮬레이터가 켜지는 동안 서버가 뜬다. 에뮬레이터 단계의 `script`는 줄마다 따로 실행되므로(android-emulator-runner의 `script-parser.ts`가 줄로 나눔) 여러 줄의 셸 문법은 스크립트 파일에 둔다. 실패하면 Maestro 기록과 함께 서버 로그를 올린다.
+- 확인:
+  - 단위·화면 테스트: 로그아웃 상태면 시작 화면, 시작하기를 누르면 로그인 화면, 로그인하면 홈, 로그아웃하면 시작 화면으로 가는지(expo-router의 `renderRouter`로 실제 화면 파일). 로그인 실패, 잠김(남은 시간), 연결 실패, 빈 칸 문구. 기억한 이메일 채우기. 로그인하면 계정의 단계가 적용되고 기기에 저장되는지.
+  - 로컬 Android E2E: PostgreSQL과 API 서버를 띄워 로그인 흐름이 통과하는지, 흐름의 기대 문구를 바꾸면 실패하는지 본다.
+  - 매니페스트: E2E 출시용 APK에는 `usesCleartextTraffic`이 켜지고, E2E가 아닌 출시용 APK에는 없는지(`aapt2 dump xmltree`).
+  - 네이티브 빌드 키: `E2E_ALLOW_CLEARTEXT`에 따라 Android 키가 바뀌는지.
+  - iOS 시뮬레이터에서 서버 없는 흐름이 도는지.
+  - CI는 PR을 올린 뒤 본다.
 
 ## 정한 것
 
