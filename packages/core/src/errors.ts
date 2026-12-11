@@ -51,6 +51,20 @@ export const errorTable: Record<ApiProblemCode, ErrorDescription> = {
 const network: ErrorDescription = { message: '인터넷 연결을 확인하고 다시 시도해 주세요.', action: 'retry' };
 const unknown: ErrorDescription = { message: '잠시 문제가 생겼어요. 다시 시도해 주세요.', action: 'retry' };
 
+/**
+ * 잠겨서 기다려야 하는 오류. 서버가 남은 시간(Retry-After)을 주면 문구의 "잠시 뒤에"를 "30초 뒤에"처럼 바꾼다
+ * (docs/plans/auth.md 2026-11-26, docs/plans/app.md PR 3-1).
+ */
+const waitCodes: ReadonlySet<ApiProblemCode> = new Set<ApiProblemCode>(['LOGIN_LOCKED', 'INVITE_CODE_LOCKED']);
+
+/** 남은 초를 화면에 쓸 말로 바꾼다. 1분 이상은 분으로 올림한다. 짧게 알려 주고 일찍 다시 시도해 또 막히지 않게 한다. */
+export function formatWait(seconds: number): string {
+  if (seconds < 60) {
+    return `${Math.max(1, Math.ceil(seconds))}초`;
+  }
+  return `${Math.ceil(seconds / 60)}분`;
+}
+
 /** 요청에서 난 오류를 화면 문구와 다음 행동으로 바꾼다. */
 export function describeError(error: unknown): ErrorDescription {
   if (error instanceof NetworkError) {
@@ -58,10 +72,14 @@ export function describeError(error: unknown): ErrorDescription {
   }
   if (error instanceof ApiError) {
     const code = error.code;
-    if (code !== undefined) {
-      return errorTable[code];
+    if (code === undefined) {
+      return error.status === 401 ? errorTable.UNAUTHORIZED : unknown;
     }
-    return error.status === 401 ? errorTable.UNAUTHORIZED : unknown;
+    const described = errorTable[code];
+    if (waitCodes.has(code) && error.retryAfterSeconds !== undefined) {
+      return { ...described, message: described.message.replace('잠시 뒤에', `${formatWait(error.retryAfterSeconds)} 뒤에`) };
+    }
+    return described;
   }
   return unknown;
 }

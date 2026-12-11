@@ -1,5 +1,5 @@
 import { ApiError, NetworkError } from '@woorizip/api-client';
-import { describeError, errorTable } from '../errors';
+import { describeError, errorTable, formatWait } from '../errors';
 
 describe('오류 표', () => {
   test('연결 실패는 연결을 확인하라는 문구와 다시 시도다', () => {
@@ -19,6 +19,32 @@ describe('오류 표', () => {
     expect(describeError(new ApiError(401, undefined)).action).toBe('signIn');
     expect(describeError(new ApiError(502, '<html>')).action).toBe('retry');
     expect(describeError(new Error('?')).action).toBe('retry');
+  });
+
+  test('잠긴 오류는 서버가 준 남은 시간(Retry-After)을 문구에 넣는다', () => {
+    const locked = (seconds: string) =>
+      new ApiError(429, { status: 429, code: 'LOGIN_LOCKED' }, new Headers({ 'Retry-After': seconds }));
+
+    expect(describeError(locked('30'))).toEqual({
+      message: '로그인에 여러 번 실패했어요. 30초 뒤에 다시 해 주세요.',
+      action: 'fix',
+    });
+    expect(describeError(locked('61')).message).toBe('로그인에 여러 번 실패했어요. 2분 뒤에 다시 해 주세요.');
+    expect(describeError(locked('soon')).message).toBe(errorTable.LOGIN_LOCKED.message);
+    expect(describeError(new ApiError(429, { status: 429, code: 'LOGIN_LOCKED' })).message).toBe(
+      errorTable.LOGIN_LOCKED.message,
+    );
+  });
+
+  test('남은 시간은 1분 아래면 초, 1분부터는 분으로 올림해 쓴다', () => {
+    expect([formatWait(0), formatWait(30), formatWait(59), formatWait(60), formatWait(61), formatWait(900)]).toEqual([
+      '1초',
+      '30초',
+      '59초',
+      '1분',
+      '2분',
+      '15분',
+    ]);
   });
 
   test('모든 문구는 비어 있지 않고 앱 말투(해요체)로 끝난다', () => {

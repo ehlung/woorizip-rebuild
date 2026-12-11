@@ -161,7 +161,7 @@ async function requestNewTokens(): Promise<string | null> {
     return null;
   }
   // 서버 오류나 요청 제한은 토큰을 지우지 않는다. 잠깐의 문제로 로그아웃되지 않게 한다(ADR 0009 판단 기준 3).
-  throw new ApiError(response.status, response.data);
+  throw new ApiError(response.status, response.data, response.headers);
 }
 
 async function send(url: string, init: RequestInit, token: string | null): Promise<RawResponse> {
