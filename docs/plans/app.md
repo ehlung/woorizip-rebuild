@@ -263,6 +263,7 @@ main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
 - pr-merge 스킬의 필수 검사 목록에 두 검사를 더한다. 자동 병합(`gh pr merge --auto`)이 Android E2E까지 기다린다.
 - 확인: 이 PR에서 `e2e-ios`는 건너뛰고 `e2e-android`는 도는지, ruleset을 바꾼 뒤 이 PR의 병합 조건에 두 검사가 들어가는지 본다. 병합한 뒤 main 실행에서 `e2e-ios`가 도는지 본다.
 - 2026-12-11 결과: #43에서 `e2e-ios`는 건너뛰었고 `e2e-android`는 돌았다. `e2e-android`는 main 실행(41d1095)이 저장한 캐시를 복원해 빌드를 재사용했고(로그의 "네이티브 빌드를 다시 쓰고 JS만 새로 넣었다"), 5분 38초(출시용 빌드 2분 51초)에 통과했다. PR이 main의 캐시를 복원하는 것을 이 실행으로 처음 확인했다.
+- 병합 뒤 main 실행(6d0090c)에서 e2e-ios가 돌아 빌드를 재사용하고 16분 18초에 통과했다. e2e-android는 5분 42초에 통과했다.
 
 ## PR 3-1: 로그인과 화면 이동 기반
 
@@ -285,9 +286,9 @@ main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
 서버를 띄우는 Android E2E (로컬과 CI가 같은 순서)
   PostgreSQL: 로컬은 docker compose, CI는 서비스 컨테이너
   API 서버: local 프로필, 8080 포트, 로그를 파일로 남긴다
-  e2e/create-account.sh: 가입 API로 E2E 계정을 만든다 (인증 코드는 서버 로그의 가짜 메일에서 읽는다)
+  e2e/create-account.js: 가입 API로 E2E 계정을 만든다 (인증 코드는 서버 로그의 가짜 메일에서 읽는다)
   출시용 빌드: EXPO_PUBLIC_API_URL=http://10.0.2.2:8080, 평문 http는 E2E 빌드에서만 허용한다
-  Maestro: e2e/flows (서버 없이, iOS와 Android) + e2e/flows/server (서버가 필요함, Android만)
+  Maestro: e2e/flows (서버 없이, iOS와 Android) + e2e/server-flows (서버가 필요함, Android만)
 ```
 
 - 화면 나누기: Expo Router 문서 "Authentication"의 방법대로 `Stack.Protected`의 `guard`로 나눈다. 로그인 상태가 바뀌어 지금 화면이 막히면 묶음의 첫 화면(anchor)이나 갈 수 있는 첫 화면으로 옮겨진다("the user is redirected to the anchor route (usually the index screen)"). 화면마다 로그인 여부를 보고 이동시키는 코드를 두지 않는다. SecureStore를 읽는 동안은 시작 화면(splash)을 그대로 둔다(같은 문서: "keep the splash screen visible until authentication loads").
@@ -302,10 +303,15 @@ main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
 - 개발용 화면 단추(컴포넌트 미리보기, 녹화 형식 확인)는 서버 없이도 열 수 있게 시작 화면에도 둔다. 지금처럼 개발 빌드에서만 보인다.
 - 평문 http: 에뮬레이터는 `http://10.0.2.2:8080`으로 컴퓨터의 API 서버에 닿는다(남은 일의 2026-12-10 확인). Android 9 이상은 평문 http가 기본으로 꺼져 있다(Expo 문서 "BuildProperties"의 `usesCleartextTraffic`: "For Android 9 and above, the default platform-specific value is `false`"). expo-build-properties의 `android.usesCleartextTraffic`으로 켜되, `app.config.js`가 `E2E_ALLOW_CLEARTEXT=1`일 때만 이 플러그인을 더한다. Expo 문서 "Configuration"은 `app.config.js`가 app.json을 받아(`({ config })`) 환경 변수로 설정을 바꾸는 방법을 보여 준다. `e2e/build.sh`와 `e2e/native-key.sh`가 Android일 때 이 값을 켜서, 네이티브 빌드 키도 이 설정을 포함해 계산된다.
   - 버린 방법: 항상 켜기는 운영 빌드도 평문 http를 허용한다. 네트워크 보안 설정 파일로 `10.0.2.2`만 허용하는 방법은 더 좁지만 expo-build-properties에 그 옵션이 없어 config plugin을 직접 써야 한다. E2E 빌드에서만 켜므로 `usesCleartextTraffic`으로 충분하다고 본다(판단).
-- 서버가 필요한 흐름 나누기: Maestro는 폴더를 주면 그 폴더 바로 아래의 흐름만 돌리고 하위 폴더는 건너뛴다(Maestro 문서 "Tags": "ignores subfolders to prevent accidental execution of nested or utility Flows"). `maestro test`는 폴더를 여러 개 받는다(`--help`의 `<flowFiles>...`). 서버 없는 흐름은 `e2e/flows`에, 서버가 필요한 흐름은 `e2e/flows/server`에 두고, iOS는 지금처럼 `maestro test e2e/flows`, Android는 `maestro test e2e/flows e2e/flows/server`로 돌린다. 태그(`--exclude-tags`)는 명령에서 태그를 빠뜨리면 서버 없는 iOS에서도 서버 흐름이 돌지만, 폴더로 나누면 기본 명령이 서버 없이 안전하다(판단).
-- E2E 계정: 저장소에 개발용 예시 데이터 명령은 없다(apps/api와 README 검색). 가입 API를 차례로 부르는 스크립트(`e2e/create-account.sh`)를 둔다. 인증 코드는 local 프로필의 가짜 메일 발송(`FakeMailGateway`)이 로그에 쓰는 "가짜 메일 발송" 본문에서 읽는다. 이미 그 계정으로 로그인되면 만들지 않아 로컬에서 여러 번 돌릴 수 있다. DB에 직접 넣는 방법은 BCrypt 해시와 동의 기록을 따로 만들어야 하고 표가 바뀌면 같이 고쳐야 해서 쓰지 않는다. 계정 화면 크기는 크게로 만든다. 기본(보통)과 달라야 로그인할 때 적용됐는지 E2E에서 보인다.
-- E2E 계정의 이메일과 비밀번호는 `MAESTRO_E2E_EMAIL`, `MAESTRO_E2E_PASSWORD` 환경 변수 하나로 스크립트와 흐름이 함께 읽는다. Maestro는 `MAESTRO_`로 시작하는 셸 환경 변수를 흐름에서 쓸 수 있게 한다(Maestro 문서 "Parameters and constants"). 테스트용 값이라 비밀값이 아니다.
-- CI(`e2e-android`): PostgreSQL 서비스 컨테이너(docker compose와 같은 `pgvector/pgvector:pg17`), JDK 25(API 서버)와 JDK 17(Android 빌드)을 함께 설치한다. setup-java는 마지막에 설치한 JDK가 기본이 되고 다른 JDK는 `JAVA_HOME_<major>_<arch>`로 찾는다(setup-java 문서 "Advanced usage"). API 서버는 jar로 만들어 local 프로필로 켜 두고, 에뮬레이터가 켜지는 동안 서버가 뜬다. 에뮬레이터 단계의 `script`는 줄마다 따로 실행되므로(android-emulator-runner의 `script-parser.ts`가 줄로 나눔) 여러 줄의 셸 문법은 스크립트 파일에 둔다. 실패하면 Maestro 기록과 함께 서버 로그를 올린다.
+- 서버가 필요한 흐름 나누기: 서버 없는 흐름은 `e2e/flows`에, 서버가 필요한 흐름은 옆 폴더 `e2e/server-flows`에 둔다. iOS는 지금처럼 `maestro test e2e/flows`, Android는 `maestro test e2e/flows e2e/server-flows`로 돌린다. `maestro test`는 폴더를 여러 개 받는다(`--help`의 `<flowFiles>...`). 태그(`--exclude-tags`)는 명령에서 태그를 빠뜨리면 서버 없는 iOS에서도 서버 흐름이 돌지만, 폴더로 나누면 기본 명령이 서버 없이 안전하다(판단).
+  - 처음에는 하위 폴더 `e2e/flows/server`에 두었다. 폴더 하나만 주면 Maestro는 하위 폴더의 흐름을 건너뛰어(Maestro 문서 "Tags": "ignores subfolders to prevent accidental execution of nested or utility Flows") `maestro test e2e/flows`는 서버 흐름을 돌리지 않았다. 그런데 `maestro test e2e/flows e2e/flows/server`로 두 폴더를 함께 주자 로그인 흐름이 두 번 돌았다(2026-12-12 로컬, Maestro 2.13.0). Maestro는 준 폴더를 깊이 제한 없이 훑고(`Files.walk`), 기본 glob `*`를 준 폴더마다 앞에 붙인 뒤 어느 하나에라도 맞으면 남긴다(maestro 저장소 main 브랜치의 `WorkspaceExecutionPlanner.kt`, `buildMatchers`). 그래서 `e2e/flows`를 훑다 찾은 `server/login.yaml`이 `e2e/flows/server/*`에 맞았다. 옆 폴더로 옮긴 뒤에는 흐름마다 한 번씩 돌았다.
+- E2E 계정: 저장소에 개발용 예시 데이터 명령은 없다(apps/api와 README 검색). 가입 API를 차례로 부르는 스크립트(`e2e/create-account.js`)를 둔다. 응답 JSON을 읽어야 해서 셸 대신 Node로 쓴다(판단). 인증 코드는 local 프로필의 가짜 메일 발송(`FakeMailGateway`)이 로그에 쓰는 "가짜 메일 발송" 본문에서 읽는다. 이미 그 계정으로 로그인되면 만들지 않아 로컬에서 여러 번 돌릴 수 있다. DB에 직접 넣는 방법은 BCrypt 해시와 동의 기록을 따로 만들어야 하고 표가 바뀌면 같이 고쳐야 해서 쓰지 않는다. 계정 화면 크기는 크게로 만든다. 기본(보통)과 달라야 로그인할 때 적용됐는지 E2E에서 보인다.
+- E2E 계정의 이메일, 비밀번호, 별명은 `MAESTRO_E2E_EMAIL`, `MAESTRO_E2E_PASSWORD`, `MAESTRO_E2E_NICKNAME` 환경 변수로 스크립트와 흐름이 함께 읽는다. Maestro는 `MAESTRO_`로 시작하는 셸 환경 변수를 흐름에서 쓸 수 있게 한다(Maestro 문서 "Parameters and constants"). 테스트용 값이라 비밀값이 아니다.
+- CI(`e2e-android`): PostgreSQL 서비스 컨테이너(`infra/docker-compose.yml`과 같은 이미지 `pgvector/pgvector:pg17`와 접속 값), JDK 25(API 서버)와 JDK 17(Android 빌드)을 함께 설치한다. setup-java는 마지막에 설치한 JDK가 기본이 되고 다른 JDK는 `JAVA_HOME_<major>_<arch>`로 찾는다(setup-java 문서 "Advanced usage": "When installing multiple JDKs, the last one installed becomes the default"). Gradle은 api.yml처럼 `gradle/actions/setup-gradle`로 준비한다.
+  - 순서: 출시용 빌드와 캐시 저장이 끝난 뒤 API 서버를 jar로 만들어 local 프로필로 켜 두고(`nohup ... &`, 로그는 `$RUNNER_TEMP/api.log`), 에뮬레이터 단계에서 `node e2e/create-account.js`, APK 설치, `maestro test e2e/flows e2e/server-flows`를 차례로 돌린다. 스크립트가 서버가 뜰 때까지(최대 180초) 기다리므로 에뮬레이터가 켜지는 동안 서버가 뜬다. 에뮬레이터 단계의 `script`는 줄마다 따로 실행되므로(android-emulator-runner의 `script-parser.ts`가 줄로 나눔) 여러 줄의 셸 문법은 스크립트 파일에 둔다. 실패하면 Maestro 기록과 함께 서버 로그를 올린다.
+  - 앞 단계에서 백그라운드로 켠 서버가 다음 단계까지 살아 있는 것은 CI에서 확인하지 못했다(판단). PR을 올린 뒤 첫 실행에서 본다.
+  - 앱 주소는 작업마다 둔다. Android는 `http://10.0.2.2:8080`, 서버 없이 도는 iOS는 지금처럼 `http://localhost:8080`이다.
+  - 변경 확인(`e2e-changes`)에 `apps/api/`(테스트 코드 `apps/api/src/test/`는 뺌)를 더한다. Android E2E가 서버를 띄워 부르므로 서버 코드도 이제 E2E가 실제로 실행하는 코드다(2026-12-09 사용자 결정의 기준). 서버만 바꾼 PR도 Android E2E(서버 없이 빌드를 재사용했을 때 6분 안팎)를 기다리게 된다(판단, 아침 확인 필요). 예시 경로 10개로 의도대로 가르는지 확인했다.
 - 확인:
   - 단위·화면 테스트: 로그아웃 상태면 시작 화면, 시작하기를 누르면 로그인 화면, 로그인하면 홈, 로그아웃하면 시작 화면으로 가는지(expo-router의 `renderRouter`로 실제 화면 파일). 로그인 실패, 잠김(남은 시간), 연결 실패, 빈 칸 문구. 기억한 이메일 채우기. 로그인하면 계정의 단계가 적용되고 기기에 저장되는지.
   - 로컬 Android E2E: PostgreSQL과 API 서버를 띄워 로그인 흐름이 통과하는지, 흐름의 기대 문구를 바꾸면 실패하는지 본다.
@@ -313,6 +319,27 @@ main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
   - 네이티브 빌드 키: `E2E_ALLOW_CLEARTEXT`에 따라 Android 키가 바뀌는지.
   - iOS 시뮬레이터에서 서버 없는 흐름이 도는지.
   - CI는 PR을 올린 뒤 본다.
+
+### PR 3-1 로컬 확인 (2026-12-12, Apple Silicon Mac)
+
+```txt
+docker compose의 PostgreSQL + API 서버 jar (local 프로필, 로그는 파일)
+  -> node e2e/create-account.js        처음 1.3초에 계정을 만들고, 다시 돌리면 0.2초에 "이미 있다"
+  -> sh e2e/build.sh android           EXPO_PUBLIC_API_URL=http://10.0.2.2:8080, arm64-v8a, 전체 빌드 3분 47초
+  -> 에뮬레이터 woorizip-api34 (API 34, arm64)
+  -> maestro test e2e/flows e2e/server-flows
+       launch 8초, login 38초, 2개 통과
+```
+
+- 단위·화면 테스트: 앱과 공유 패키지 테스트 12개 묶음 75개가 통과했다. 네 패키지의 타입 검사, 린트, expo-doctor 20개 검사(온라인과 `EXPO_OFFLINE=1`)도 통과했다.
+- 대상을 일부러 망가뜨리면 해당 테스트가 실패했다(`src/navigation`, `src/data` 테스트 13개 기준). 로그인할 때 계정 단계를 적용하지 않으면 2개, 이메일을 기억하지 않으면 2개, 로그아웃 묶음의 `redirectTo`를 빼면 9개, 로그인 화면이 기억한 이메일을 채우지 않으면 1개가 실패했다. 되돌리면 13개 모두 통과했다.
+- 로컬 Android E2E: 위 순서대로 두 흐름이 통과했다. README의 명령대로 `gradlew bootRun`으로 켠 서버에서도 계정 만들기와 두 흐름이 통과했다(launch 8초, login 37초). `maestro test e2e/flows`만 주면 `launch` 하나만 돌았다. 흐름 파일을 복사해 기대값을 바꾸면(화면 크기 "크게"를 "보통"으로, 채워진 이메일을 다른 주소로, 빈 칸 문구를 다른 문구로) 그 assertion에서 실패했다.
+- 매니페스트: E2E 출시용 APK에는 `usesCleartextTraffic=true`가 있고, `E2E_ALLOW_CLEARTEXT` 없이 만든 출시용 APK에는 이 속성이 없었다(`aapt2 dump xmltree --file AndroidManifest.xml`, build-tools 37.0.0). 속성이 없는 APK로 로그인 흐름을 돌리면 서버에 닿지 못하고 "인터넷 연결을 확인하고 다시 시도해 주세요."가 보였다. Android 출시용 빌드가 평문 http를 기본으로 막는 것을 실행으로 확인했다(남은 일의 2026-12-10 판단).
+- 네이티브 빌드 키: Android fingerprint가 `E2E_ALLOW_CLEARTEXT` 없이 `fbc84a99…`, 켜면 `d4d859c4…`로 달라졌다. 달라진 항목은 Expo 설정(`expoConfig`)과, 플러그인이 붙을 때만 들어가는 expo-build-properties의 `package.json` 두 가지였다. `sh e2e/native-key.sh android`는 켠 쪽의 값(`android-d4d859c4…`)을 냈다. `npx expo config`로 이 값이 있을 때만 expo-build-properties 플러그인이 붙는 것도 확인했다.
+- iOS: `sh e2e/build.sh ios`(4분 9초) 뒤 iPhone 17 Pro 시뮬레이터(iOS 26.5)에서 `maestro test e2e/flows`가 통과했다(`launch` 10초). 로그아웃 상태로 켜져 시작 화면과 로그인 화면이 보였다.
+- 서버 주소: 셸에서 준 `EXPO_PUBLIC_API_URL`이 `apps/mobile/.env`의 값보다 앞선다. `.env`에 localhost를 두고 셸에서 `10.0.2.2`를 주면 Expo의 환경 변수 읽기(`@expo/env`의 `load`)가 셸 값을 그대로 두었다. 그래서 README의 E2E 명령은 `.env`를 고치지 않아도 된다.
+- 처음 만든 E2E 계정 스크립트는 `process.env[name]`으로 값을 읽어 린트(`expo/no-dynamic-env-var`)에 걸렸다. 값을 하나씩 읽게 고쳤다.
+- CI는 실행하지 않았다. `e2e.yml`은 YAML로 읽히는 것(Ruby `YAML.load_file`)과 변경 확인 조건을 예시 경로 10개에 적용한 결과만 보았다.
 
 ## 정한 것
 
@@ -366,6 +393,15 @@ main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
 | 2026-12-10 | E2E 빌드는 네이티브 코드가 그대로면(키가 같으면) 이전 출시용 빌드를 다시 쓰고 JS 번들만 새로 넣는다. Maestro의 iOS 드라이버 시작 시간 제한은 300초로 늘린다. 방법은 위 "PR 2-1" | 판단. 출시용 빌드 시간의 대부분이 네이티브 컴파일이고, 앞으로의 화면 PR은 대부분 JS만 바꿀 것으로 본다. 로컬에서 같은 JS로 재사용한 결과가 전체 빌드와 같았다(위 "PR 2-1 로컬 확인"). 300초는 기본값 120초를 넘겨 실패한 실행(시뮬레이터 준비 9분 40초)을 보고 넉넉히 잡은 값이다 |
 | 2026-12-10 | iOS 시뮬레이터는 출시용 빌드가 끝난 뒤에 켠다. 작업을 시작할 때 켜서 빌드와 동시에 부팅하던 방법은 되돌린다 | 겪은 문제. 동시에 켠 CI 첫 실행에서 모든 단계가 느려졌고, 빌드 중 Expo 모듈 스캔이 5초 제한을 넘겨 iOS 빌드가 실패했다(위 "PR 2-1 CI 확인"). 아끼려던 시간은 시뮬레이터 준비 2분 40초(흔들린 실행에서 9분 40초)였다 |
 | 2026-12-11 | Android E2E(`e2e-changes`, `e2e-android`)를 main의 필수 검사로 둔다. iOS E2E는 PR에서 돌리지 않고 main에 병합된 커밋과 수동 실행에서 돌려, 테스트 배포할 커밋을 가린다 | 사용자 결정. 필수가 아닌 E2E는 병합을 막지 않아, 결과를 보고 고치는 일이 사람의 습관에 달린다. 사용자는 병합 흐름이 누가 지켜보지 않아도 설명되어야 한다고 했다. 결정할 때까지(2026-12-09~11, #42 병합 전) Android는 11번 모두 통과했고, iOS는 4번 실패했는데 그중 셋은 앱과 관계없는 실행기와 시뮬레이터 문제였다. 0021의 규칙을 바꾸므로 [ADR 0022](../adr/0022-app-e2e-required-checks.md)로 썼다 |
+| 2026-12-12 | 로그인 상태로 Expo Router의 화면 묶음을 나누고(`Stack.Protected`), 묶음마다 막혔을 때 갈 화면(`redirectTo`)을 정한다. 로그아웃이면 시작 화면, 로그인이면 홈이다 | 겪은 문제. `redirectTo`가 없으면 막힌 묶음에서 갈 수 있는 첫 화면으로 옮겨지는데, 로그아웃 상태로 켜면 시작 화면 대신 로그인 화면이 열렸다(`renderRouter` 화면 테스트). `redirectTo`를 빼면 화면 이동 테스트 9개가 실패한다(위 "PR 3-1 로컬 확인") |
+| 2026-12-12 | 로그인 화면의 이메일 가입과 비밀번호 찾기 단추는 그 화면을 만드는 PR 3-2, 3-3에서 넣는다. 자리는 로그인 단추 아래의 보조 단추 두 개다 | 판단, 아침 확인 필요. 갈 화면이 없는 단추는 눌러도 아무 일이 없거나 "준비 중" 안내가 필요하고, 테스트가 곧 지울 동작을 확인하게 된다. user-flows 5장의 화면 A-02 주요 행동에는 두 단추가 있다 |
+| 2026-12-12 | 로그인하면 가족 유무와 관계없이 임시 홈으로 간다. 임시 홈은 별명, 지금 화면 크기 단계, 로그아웃 단추를 보여 준다 | 판단, 사용자 확인 전. 가족 연결 화면(화면 A-07)은 PR 4에서 만든다. 로그아웃의 원래 자리는 내 정보 > 계정(화면 M-07, PR 8)이고, 홈은 PR 5에서 바뀐다 |
+| 2026-12-12 | 로그인한 이메일은 AsyncStorage(`woorizip.lastEmail`)에 두고 로그아웃해도 지우지 않는다. 회원 탈퇴 때 지운다 | 판단, 사용자 확인 전. 목적이 이메일을 잊은 사용자를 돕는 것이다(auth.md 남은 일). 이메일만으로는 로그인할 수 없어 SecureStore에 두지 않는다. 탈퇴 때 지우는 것은 탈퇴 화면(PR 8)에서 한다 |
+| 2026-12-12 | 잠긴 오류(`LOGIN_LOCKED`, `INVITE_CODE_LOCKED`)는 서버가 준 `Retry-After`로 남은 시간을 보여 준다. 60초 미만은 초, 60초 이상은 분으로 올림한다 | 판단, 사용자 확인 전. "잠시 뒤에"보다 언제 다시 할지 알 수 있다. auth.md의 정한 것(2026-11-26)이 이 표시를 위해 남은 시간을 주기로 했었다 |
+| 2026-12-12 | 로그인할 때 `GET /me`로 계정의 화면 크기 단계를 적용하고 기기에 저장한 뒤 로그인 상태로 바꾼다. `/me`가 실패하면 기기의 단계를 그대로 두고 로그인은 진행한다 | 판단, 사용자 확인 전. 홈이 처음부터 계정의 단계로 그려진다. 단계는 화면 표시 설정이라 불러오지 못했다고 로그인을 막을 정도는 아니라고 봤다. A-76은 고른 단계를 계정에 저장하는 PR 8 뒤에 성립하므로 `미구현`으로 둔다 |
+| 2026-12-12 | Android E2E 빌드에서만 평문 http를 허용한다. `app.config.js`가 `E2E_ALLOW_CLEARTEXT=1`일 때만 expo-build-properties의 `android.usesCleartextTraffic`을 켜고, `e2e/build.sh`와 `e2e/native-key.sh`가 Android일 때 이 값을 켠다 | 판단, 사용자 확인 전. 에뮬레이터는 `http://10.0.2.2:8080`으로 컴퓨터의 서버에 닿는데, 이 값이 없는 출시용 APK는 연결 오류가 났다. 운영 빌드에는 들어가지 않는 것을 매니페스트로 확인했다(위 "PR 3-1 로컬 확인") |
+| 2026-12-12 | 서버가 필요한 E2E 흐름은 `e2e/flows` 안이 아니라 옆 폴더 `e2e/server-flows`에 둔다. E2E 계정은 가입 API를 부르는 `e2e/create-account.js`로 만든다 | 겪은 문제. 하위 폴더에 두고 두 폴더를 함께 주면 Maestro가 서버 흐름을 두 번 돌렸다(위 PR 3-1). 계정을 DB에 직접 넣으면 BCrypt 해시와 동의 기록을 따로 만들어야 해서 쓰지 않는다(판단) |
+| 2026-12-12 | CI의 E2E 변경 확인에 서버 코드(`apps/api/`, 테스트 코드는 뺌)를 더한다 | 판단, 아침 확인 필요. Android E2E가 서버를 띄워 부르므로 서버 코드도 E2E가 실제로 실행하는 코드다(2026-12-09 사용자 결정의 기준). 서버만 바꾼 PR도 필수 검사인 Android E2E를 기다리게 된다 |
 
 ## 남은 일
 
@@ -373,12 +409,17 @@ main에 병합된 커밋, 수동 실행: e2e-android, e2e-ios
 - 녹화본을 mp4로 옮긴 뒤 처리: 옮기기가 실패하면 어떻게 할지(다시 시도, 원본을 보존하고 알리기), 옮긴 뒤 원본 mov를 지우는 시점, Expo Go처럼 모듈이 없는 iOS 환경을 막을지는 실제 촬영·업로드 흐름에서 정한다. 시점: PR 6
 - Android 녹화 형식과 크기(A-12, A-30의 Android): expo-camera Android 코드는 `.mp4`로 녹화하지만 코덱과 크기는 실기기로 확인해야 한다. A-12와 A-30은 ADR 0007이 두 플랫폼의 확인으로 정해 두어, iOS는 확인했지만 Android를 확인할 때까지 `미구현`으로 둔다(판단). 시점: Android 폰을 쓸 수 있게 된 뒤(위 "실기기와 외부 조건")
 - 서버가 720p인지 판단하는 방법: iOS 녹화본은 픽셀이 가로로 저장되고 회전 정보로 세로를 나타낼 수 있다(위 "PR 2 결과"). 분석 워커의 PROBE 단계는 회전 정보를 보고 짧은 변이 720인지로 판단해야 한다. 워커는 아직 저장소에 없다. 시점: AI 워커 작업(이 계획 밖)을 시작할 때 03-architecture의 PROBE 항목과 함께 정한다
-- 화면 크기 단계를 계정에 저장(A-76): 로그인하면 계정의 단계를 적용하는 것은 PR 3-1, 가입 중 고르기는 PR 3-2, 내 정보에서 바꾸기는 PR 8에서 한다. 계정 설정을 저장하는 서버 API도 PR 8에서 더한다
+- 화면 크기 단계를 계정에 저장(A-76): 로그인하면 계정의 단계를 적용하는 것은 PR 3-1, 가입 중 고르기는 PR 3-2, 내 정보에서 바꾸기는 PR 8에서 한다. 계정 설정을 저장하는 서버 API도 PR 8에서 더한다. 2026-12-12 PR 3-1에서 로그인할 때 적용하는 부분을 했다. A-76은 고른 단계가 계정에 저장되어야 성립하므로 PR 8 뒤에 상태를 바꾼다
 - 약관 상세 보기(화면 A-04): 약관과 개인정보 처리방침 문서가 아직 없다. 시점: 두 문서를 쓴 뒤(출시 필수 항목, STATUS)
 - mp4로 옮기는 모듈의 iOS 18 분기(`VideoContainerModule.swift`의 `#available(iOS 18.0, *)`): Xcode 27.2 SDK에서 `export(to:as:)`는 iOS 13부터 쓸 수 있어(`@backDeployed(before: iOS 26.0)`) 옛 방식(`exportAsynchronously`) 분기가 필요 없다. 시점: 촬영·업로드 흐름에서 이 모듈을 다시 손보는 PR 6
 - 배치 토큰(ADR 0015의 `layout.gridColumns` 등): 단계마다 칸 수가 달라지는 화면이 아직 없어 만들지 않았다. 시점: PR 7(보관함)
 - 그림자와 움직임 토큰(03-architecture 10장): 지금 공통 컴포넌트는 쓰지 않는다. 시점: 그림자나 움직임을 처음 쓰는 화면 PR
-- Android 에뮬레이터에서 로컬 API 서버 주소: 2026-12-10 확인했다. 에뮬레이터 안의 127.0.0.1은 에뮬레이터 자신이고, 컴퓨터의 localhost는 `10.0.2.2`로 닿는다(Android 문서 "Emulator networking address": "Special alias to your host loopback interface"). 출시용 빌드는 평문 http를 허용하는 설정(`usesCleartextTraffic`)이 생성된 개발용 매니페스트에만 있다. 그래서 Android E2E 빌드에서 이 주소를 쓰려면 따로 켜야 할 것으로 본다(판단, Android의 기본값은 문서로 확인하지 못함). 시점: 서버를 부르는 첫 흐름이 생기는 PR 3-1에서 `.env.example`에 적고 E2E 빌드에 반영한다
+- Android 에뮬레이터에서 로컬 API 서버 주소: 2026-12-10 확인했다. 에뮬레이터 안의 127.0.0.1은 에뮬레이터 자신이고, 컴퓨터의 localhost는 `10.0.2.2`로 닿는다(Android 문서 "Emulator networking address": "Special alias to your host loopback interface"). 출시용 빌드는 평문 http를 허용하는 설정(`usesCleartextTraffic`)이 생성된 개발용 매니페스트에만 있다. 그래서 Android E2E 빌드에서 이 주소를 쓰려면 따로 켜야 할 것으로 본다(판단, Android의 기본값은 문서로 확인하지 못함). 시점: 서버를 부르는 첫 흐름이 생기는 PR 3-1에서 `.env.example`에 적고 E2E 빌드에 반영한다. 2026-12-12 처리했다. `.env.example`에 에뮬레이터 주소를 적었고, Android E2E 빌드에서만 평문 http를 켠다. 켜지 않은 출시용 APK는 로그인할 때 연결 오류가 나서 기본값이 막혀 있는 것도 확인했다(PR 3-1)
+- 로그인한 뒤 가족 유무로 첫 화면 나누기: user-flows A 흐름은 가족이 없으면 가족 연결(화면 A-07)로 간다. 지금은 모두 임시 홈으로 간다. 시점: 가족 연결 화면을 만드는 PR 4
+- 로그인 화면의 이메일 가입, 비밀번호 찾기 단추: 시점: 가입 화면 PR 3-2, 재설정 화면 PR 3-3에서 화면과 함께 넣는다. 가입이 끝나 세션을 시작할 때도 이메일을 기억한다(`signIn`에 이메일을 넘김)
+- 임시 홈의 로그아웃 단추: 원래 자리는 내 정보 > 계정(화면 M-07)이다. 시점: PR 8에서 옮기고, 임시 홈은 PR 5에서 바뀐다
+- 회원 탈퇴 때 기억한 이메일 지우기: 시점: 탈퇴 화면 PR 8
+- 서버를 띄우는 Android E2E의 CI 실행: 로컬에서만 돌렸다. 앞 단계에서 켠 서버가 에뮬레이터 단계까지 살아 있는지, 걸리는 시간이 얼마나 늘었는지 본다. 첫 실행은 Android 네이티브 빌드 키가 바뀌어 전체 빌드를 한다. 시점: PR 3-1을 올린 뒤
 - E2E를 필수 검사로 올릴지: CI 실행 시간과 흔들림을 보고 정한다. 2026-12-09 main 실행에서 iOS가 한 번 흔들렸다(위 "PR 2-1"). 2026-12-10 PR #42 첫 실행의 iOS 빌드는 Expo 모듈 스캔의 5초 제한에 걸려 실패했다(위 "PR 2-1 CI 확인"). 시점: PR 2-1을 병합하고 몇 번 실행을 본 뒤, PR 3-1을 병합하기 전에 사용자에게 묻는다(ADR 0021). 2026-12-11 정했다. Android E2E를 필수 검사로 올리고 iOS E2E는 PR에서 뺐다(PR 2-2, [ADR 0022](../adr/0022-app-e2e-required-checks.md))
 - 테스트 배포를 iOS E2E에 묶기: 테스트 배포 workflow가 아직 없어 iOS E2E 결과가 막는 것이 없다. 그 workflow를 만들 때 배포할 커밋의 `e2e-ios`가 통과했는지를 조건으로 넣는다. 앱과 관계없는 커밋은 `e2e-ios`를 건너뛰므로, 그런 커밋을 배포할 때 무엇을 볼지도 함께 정한다. 시점: STATUS 로드맵 1단계의 지인 대상 테스트 배포를 준비하는 PR([ADR 0022](../adr/0022-app-e2e-required-checks.md) 후속 작업)
 - Expo SDK 58의 새 패치로 올리기(2026-12-09에 expo 58.1.2, expo-router 58.0.35, expo-secure-store 58.0.4, expo-status-bar 58.0.6, react-native-screens 4.31.0이 나옴): `npx expo install --fix`로 올리고 E2E로 확인한다. 시점: PR 1-4를 병합한 직후 작은 PR로. 2026-12-09 처리했다. react-native 0.88.2도 함께 올라갔고, 온라인과 오프라인 expo-doctor가 모두 통과했다

@@ -63,6 +63,7 @@
   - CI 실행 시간과 흔들림을 보고 필수 검사로 올릴지 정한다. 필수로 올리면 PR마다 기다려야 하므로, 그 전에 빌드 캐시(CocoaPods, Gradle, Xcode 빌드 결과)로 시간을 줄일 수 있는지 본다. 시점: 가입·로그인 화면 PR(plans/app.md의 PR 3)을 병합하기 전에 사용자에게 묻는다([0022](0022-app-e2e-required-checks.md)에서 바뀜).
     - 빌드 시간을 줄이는 방법을 정했다(2026-12-10, [plans/app.md](../plans/app.md)의 PR 2-1). CocoaPods, Gradle, Xcode의 중간 결과를 캐시하는 대신, 네이티브 코드가 그대로면(Expo fingerprint, 빌드 스크립트, 도구 버전으로 만든 키가 같으면) 이전 출시용 빌드를 통째로 다시 쓰고 JS 번들만 새로 넣는다. CI에서 재사용한 실행은 iOS 9분 44초(출시용 빌드 21초), Android 5분 55초(3분 11초)였다. #41 병합 뒤 main 실행은 iOS 29분 30초, Android 14분이었다. 네이티브 코드가 바뀐 PR은 전체 빌드를 한다. 필수 검사로 올릴지는 PR 3-1을 병합하기 전에 묻는다([0022](0022-app-e2e-required-checks.md)에서 바뀜).
   - 서버를 부르는 흐름(가입·로그인부터)은 CI에서 API 서버와 DB를 함께 띄워야 한다. 방법은 그 PR에서 정한다.
+    - 방법을 정했다(2026-12-12, [plans/app.md](../plans/app.md)의 PR 3-1). 서버가 필요한 흐름은 `apps/mobile/e2e/server-flows`에 두고 Android E2E에서만 돌린다(2026-12-10 사용자 결정). Android 작업이 PostgreSQL을 서비스 컨테이너로 띄우고, API 서버를 jar로 만들어 local 프로필로 켠 뒤, 가입 API를 부르는 스크립트(`apps/mobile/e2e/create-account.js`)로 E2E 계정을 만든다. 앱은 `http://10.0.2.2:8080`으로 서버를 부르고, 이 빌드에서만 평문 http를 허용한다. 로컬 Android 에뮬레이터에서 로그인 흐름이 통과했다. CI 실행은 PR을 올린 뒤 본다.
 
 ## 검증
 
