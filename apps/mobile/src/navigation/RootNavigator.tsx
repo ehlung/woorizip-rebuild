@@ -11,8 +11,10 @@ import { useSession } from '../data/session';
  *
  * 막힌 화면을 열거나 상태가 바뀌어 지금 화면이 막히면 묶음의 redirectTo로 옮긴다. 로그아웃이면 시작 화면, 로그인이면
  * 홈이다. redirectTo가 없으면 갈 수 있는 첫 화면으로 가는데, 테스트에서 시작 화면 대신 로그인 화면이 열려 정해 두었다.
- * 그래서 화면마다 로그인 여부를 보고 이동시키는 코드를 두지 않는다. 기기에서 refresh token을 읽는 동안(loading)은 시작 화면(splash)으로 가려 두고, 다 읽으면
- * 걷는다. 그동안은 로그아웃 묶음이 뒤에서 그려진다.
+ * 그래서 화면마다 로그인 여부를 보고 이동시키는 코드를 두지 않는다.
+ *
+ * 기기에서 refresh token을 읽는 동안(loading)은 시작 화면(splash)으로 가려 두고, 다 읽으면 걷는다. 그동안은 로그아웃
+ * 묶음이 뒤에서 그려진다.
  */
 export function RootNavigator() {
   const { status } = useSession();
