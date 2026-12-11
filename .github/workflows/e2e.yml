@@ -73,8 +73,31 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # 네이티브 코드가 그대로면 이전 출시용 빌드를 다시 쓰고 JS만 새로 넣는다(docs/plans/app.md의 PR 2-1).
+      # 키는 Expo fingerprint, 빌드 스크립트, Xcode 버전으로 만든다(e2e/native-key.sh).
+      - name: 네이티브 빌드 키
+        id: native
+        run: echo "key=e2e-native-$(sh e2e/native-key.sh ios)" >> "$GITHUB_OUTPUT"
+      - name: 네이티브 빌드 캐시 복원
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/e2e-native-ios
+          key: ${{ steps.native.outputs.key }}
       - name: 출시용 빌드
         run: sh e2e/build.sh ios
+        env:
+          E2E_NATIVE_CACHE: ${{ runner.temp }}/e2e-native-ios
+      # 캐시는 같은 키로 덮어쓸 수 없으므로 복원하지 못했을 때만 저장한다. main에서 저장한 캐시는 모든 PR이 복원할 수
+      # 있고, PR에서 저장한 캐시는 그 PR에서만 복원된다(GitHub 문서 "Dependency caching").
+      - name: 네이티브 빌드 캐시 저장
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/e2e-native-ios
+          key: ${{ steps.native.outputs.key }}
+      # 시뮬레이터는 빌드가 끝난 뒤에 켠다. 빌드와 동시에 켰더니 러너 전체가 느려져 빌드 중 Expo 모듈 스캔이 5초 제한을
+      # 넘겨 실패했다(2026-12-10 PR #42 첫 실행, docs/plans/app.md의 PR 2-1).
       - name: 시뮬레이터를 켜고 앱 설치
         run: |
           device=$(xcrun simctl list devices available --json \
@@ -84,6 +107,10 @@ jobs:
           xcrun simctl install "$device" ios/build/Build/Products/Release-iphonesimulator/zip.app
       - name: E2E 흐름
         run: maestro test e2e/flows --format junit --output e2e-ios.xml
+        env:
+          # Maestro가 시뮬레이터에 붙기를 기다리는 시간(밀리초). 기본값 120초(Maestro 문서)를 넘겨 실패한 적이 있어
+          # 늘린다(2026-12-09 main 실행, "iOS driver not ready in time").
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       - name: 실패하면 Maestro 기록 올리기
         if: failure()
         uses: actions/upload-artifact@v7
@@ -103,6 +130,9 @@ jobs:
     defaults:
       run:
         working-directory: apps/mobile
+    env:
+      # 에뮬레이터(x86_64)에 필요한 구조만 빌드해 시간을 줄인다. 네이티브 빌드 키에도 들어간다.
+      ANDROID_ARCHITECTURES: x86_64
     steps:
       - uses: actions/checkout@v7
       # 에뮬레이터를 하드웨어 가속으로 돌린다(reactivecircus/android-emulator-runner README).
@@ -128,11 +158,27 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # iOS와 같은 방식이다. Android는 이미지와 글꼴이 APK의 리소스로 컴파일되어 있어, 리소스가 보관한 빌드와 다르면
+      # build.sh가 전체 빌드한다. 키에는 앱의 assets와 lockfile도 들어간다(e2e/native-key.sh).
+      - name: 네이티브 빌드 키
+        id: native
+        run: echo "key=e2e-native-$(sh e2e/native-key.sh android)" >> "$GITHUB_OUTPUT"
+      - name: 네이티브 빌드 캐시 복원
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/e2e-native-android
+          key: ${{ steps.native.outputs.key }}
       - name: 출시용 빌드
         run: sh e2e/build.sh android
         env:
-          # 에뮬레이터(x86_64)에 필요한 구조만 빌드해 시간을 줄인다.
-          ANDROID_ARCHITECTURES: x86_64
+          E2E_NATIVE_CACHE: ${{ runner.temp }}/e2e-native-android
+      - name: 네이티브 빌드 캐시 저장
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/e2e-native-android
+          key: ${{ steps.native.outputs.key }}
       - name: 에뮬레이터에서 E2E 흐름
         uses: reactivecircus/android-emulator-runner@v2
         with:
