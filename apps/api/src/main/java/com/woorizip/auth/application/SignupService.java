@@ -39,8 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
  * 이메일 가입 (03-architecture 8장, user-flows A).
  *
  * <ol>
- * <li>코드 요청: 6자리 코드를 메일로 보낸다. 이미 가입된 이메일이면 코드는 저장만 하고 대신 안내 메일을 보낸다. 응답은
- * 같다.</li>
+ * <li>코드 요청: 6자리 코드를 메일로 보낸다. 이미 가입된 이메일이면 코드는 저장만 하고 대신 안내 메일을 보낸다. 응답(코드
+ * 만료 시각)은 같다.</li>
  * <li>코드 확인: 맞으면 가입 확인 값을 발급한다.</li>
  * <li>가입: 확인 값을 검증하고 계정을 만든 뒤 access token과 refresh token을 발급한다.</li>
  * </ol>
@@ -102,11 +102,12 @@ public class SignupService {
 	}
 
 	/**
-	 * 가입 코드를 요청한다. 가입 여부와 관계없이 같은 요청 횟수 제한을 걸어, 응답이나 제한으로 가입 여부를 알 수 없게
-	 * 한다(A-85). 같은 이메일로 동시에 요청해도 횟수 제한을 함께 통과하지 않도록, 이메일마다 잠그고 센다.
+	 * 가입 코드를 요청하고, 저장한 코드의 만료 시각과 남은 시간을 돌려준다. 가입 여부와 관계없이 같은 요청 횟수 제한을 걸어, 응답이나
+	 * 제한으로 가입 여부를 알 수 없게 한다(A-85). 같은 이메일로 동시에 요청해도 횟수 제한을 함께 통과하지 않도록, 이메일마다
+	 * 잠그고 센다.
 	 */
 	@Transactional
-	public void requestCode(String rawEmail) {
+	public IssuedEmailCode requestCode(String rawEmail) {
 		String email = Emails.normalize(rawEmail);
 		this.locks.lockForTransaction("signup-email:" + email);
 		Instant now = this.clock.instant();
@@ -115,16 +116,19 @@ public class SignupService {
 			throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
 		}
 		// 이미 가입된 이메일에도 코드를 저장하되 보내지는 않는다. 코드 확인 응답(틀림, 5회 뒤 만료)이 가입하지 않은
-		// 이메일과 같아야 코드 확인 API로도 가입 여부를 알 수 없다(A-85).
+		// 이메일과 같아야 코드 확인 API로도 가입 여부를 알 수 없다(A-85). 돌려주는 만료 시각과 남은 시간도 이 코드의 것이라
+		// 두 경우가 같은 규칙(요청 시각 + 10분)으로 나온다. 안내 메일의 발송 기한(1시간)은 응답에 쓰지 않는다.
 		String code = SecretHashing.newSixDigitCode();
 		Instant expiresAt = now.plus(CODE_TTL);
 		this.codes.save(new EmailCode(EmailCodePurpose.SIGNUP, email, codeHash(email, code), now, expiresAt));
 		if (this.identities.existsByProviderAndSubject(IdentityProvider.EMAIL, email)) {
 			this.mails.enqueue(MailKind.SIGNUP_ALREADY_REGISTERED, SignupMails.alreadyRegistered(email),
 					now.plus(ALREADY_REGISTERED_MAIL_TTL));
-			return;
 		}
-		this.mails.enqueue(MailKind.SIGNUP_CODE, SignupMails.code(email, code), expiresAt);
+		else {
+			this.mails.enqueue(MailKind.SIGNUP_CODE, SignupMails.code(email, code), expiresAt);
+		}
+		return IssuedEmailCode.of(now, expiresAt);
 	}
 
 	/**

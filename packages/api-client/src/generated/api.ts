@@ -220,6 +220,11 @@ export interface EmailCodeRequest {
   email: string;
 }
 
+export interface EmailCodeResponse {
+  expiresAt: string;
+  expiresInSeconds: number;
+}
+
 export interface FamilyInfo {
   createdAt: string;
   familyId: number;
@@ -558,7 +563,7 @@ export const reset = async (resetPasswordRequest: ResetPasswordRequest, options?
 
 
 export type requestCode1Response202 = {
-  data: void
+  data: EmailCodeResponse
   status: 202
 }
 
@@ -678,7 +683,7 @@ export const signup = async (signupRequest: SignupRequest, options?: Parameters<
 
 
 export type requestCodeResponse202 = {
-  data: void
+  data: EmailCodeResponse
   status: 202
 }
 
