@@ -1441,9 +1441,13 @@
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "expiresInSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "expiresAt" ]
+        "required" : [ "expiresAt", "expiresInSeconds" ]
       },
       "FamilyInfo" : {
         "type" : "object",

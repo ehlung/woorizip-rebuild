@@ -222,6 +222,7 @@ export interface EmailCodeRequest {
 
 export interface EmailCodeResponse {
   expiresAt: string;
+  expiresInSeconds: number;
 }
 
 export interface FamilyInfo {

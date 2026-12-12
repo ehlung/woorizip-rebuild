@@ -75,19 +75,22 @@ class OpenApiSpecTest {
 	}
 
 	/**
-	 * 가입 코드 요청(202)은 코드의 만료 시각을 필수로, null 없이 준다. 형식은 다른 만료 시각(accessTokenExpiresAt)과 같다.
-	 * 앱의 코드 입력 화면이 남은 시간을 보여 준다(docs/plans/auth.md 정한 것 2026-12-12).
+	 * 가입 코드 요청(202)은 코드의 만료 시각과 남은 초를 필수로, null 없이 준다. 만료 시각의 형식은 다른 만료
+	 * 시각(accessTokenExpiresAt)과 같다. 앱의 코드 입력 화면이 남은 시간을 보여 준다(docs/plans/auth.md 정한 것
+	 * 2026-12-12).
 	 */
 	@Test
-	void 가입_코드_요청_응답은_만료_시각을_필수로_준다() throws Exception {
+	void 가입_코드_요청_응답은_만료_시각과_남은_초를_필수로_준다() throws Exception {
 		String schemas = "$.components.schemas.";
 		this.mvc.perform(get("/v3/api-docs"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.paths['/auth/signup/email-code'].post.responses['202'].content.*.schema['$ref']",
 					contains("#/components/schemas/EmailCodeResponse")))
-			.andExpect(jsonPath(schemas + "EmailCodeResponse.required", contains("expiresAt")))
+			.andExpect(jsonPath(schemas + "EmailCodeResponse.required",
+					containsInAnyOrder("expiresAt", "expiresInSeconds")))
 			.andExpect(jsonPath(schemas + "EmailCodeResponse.properties.expiresAt.type").value("string"))
 			.andExpect(jsonPath(schemas + "EmailCodeResponse.properties.expiresAt.format").value("date-time"))
+			.andExpect(jsonPath(schemas + "EmailCodeResponse.properties.expiresInSeconds.type").value("integer"))
 			.andExpect(jsonPath(schemas + "TokenResponse.properties.accessTokenExpiresAt.format").value("date-time"));
 	}
 

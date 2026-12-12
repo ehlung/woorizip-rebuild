@@ -198,11 +198,12 @@ class SignupTest {
 	}
 
 	/**
-	 * 코드 요청 응답의 만료 시각은 코드 입력 화면(user-flows 화면 A-14)의 남은 시간에 쓴다. 가입된 이메일에도 보내지 않는 코드를
-	 * 같은 규칙으로 저장하므로, 응답의 모양과 값이 같고 그 시각에 실제로 코드가 만료된다.
+	 * 코드 요청 응답의 만료 시각과 남은 초는 코드 입력 화면(user-flows 화면 A-14)의 남은 시간에 쓴다. 앱은 남은 초를 응답을
+	 * 받은 순간부터 센다. 가입된 이메일에도 보내지 않는 코드를 같은 규칙으로 저장하므로, 응답의 모양과 값이 같고 그 시각에
+	 * 실제로 코드가 만료된다.
 	 */
 	@Test
-	void A85_코드_요청_응답의_만료_시각은_가입_여부와_관계없이_10분_뒤이고_그때_코드가_만료된다() throws Exception {
+	void A85_코드_요청_응답의_만료_시각과_남은_초는_가입_여부와_관계없이_10분이고_그때_코드가_만료된다() throws Exception {
 		String registered = registeredEmail();
 		String fresh = newEmail();
 		Instant requestedAt = this.clock.instant();
@@ -217,9 +218,10 @@ class SignupTest {
 			.getContentAsString();
 
 		assertThat(registeredBody).isEqualTo(freshBody);
-		assertThat(JsonPath.<Map<String, Object>>read(freshBody, "$")).containsOnlyKeys("expiresAt");
+		assertThat(JsonPath.<Map<String, Object>>read(freshBody, "$")).containsOnlyKeys("expiresAt", "expiresInSeconds");
 		Instant expiresAt = expiresAt(freshBody);
 		assertThat(expiresAt).isEqualTo(requestedAt.plus(Duration.ofMinutes(10)));
+		assertThat(expiresInSeconds(freshBody)).isEqualTo(600);
 
 		String code = codeSentTo(fresh);
 		String wrong = code.equals("000000") ? "000001" : "000000";
@@ -232,7 +234,7 @@ class SignupTest {
 	}
 
 	@Test
-	void A85_다시_보내면_새_코드의_만료_시각을_주고_가입_여부와_관계없이_같다() throws Exception {
+	void A85_다시_보내면_새_코드의_만료_시각과_남은_초를_주고_가입_여부와_관계없이_같다() throws Exception {
 		String registered = registeredEmail();
 		String fresh = newEmail();
 		requestCode(registered).andExpect(status().isAccepted());
@@ -254,9 +256,13 @@ class SignupTest {
 		assertThat(registeredBody).isEqualTo(freshBody);
 		assertThat(expiresAt(freshBody)).isEqualTo(first.plus(Duration.ofMinutes(1)))
 			.isEqualTo(this.clock.instant().plus(Duration.ofMinutes(10)));
+		assertThat(expiresInSeconds(freshBody)).isEqualTo(600);
 	}
 
-	/** 횟수를 넘으면 만료 시각 없이 429만 준다. 앱은 앞서 받은 만료 시각을 그대로 쓰고, 그 코드는 계속 쓸 수 있다. */
+	/**
+	 * 횟수를 넘으면 만료 시각과 남은 초 없이 429만 준다. 앱은 앞서 받은 값으로 세던 남은 시간을 그대로 쓰고, 그 코드는 계속 쓸
+	 * 수 있다.
+	 */
 	@Test
 	void A85_횟수를_넘으면_가입_여부와_관계없이_같은_429이고_앞서_받은_코드는_그대로_쓸_수_있다() throws Exception {
 		String registered = registeredEmail();
@@ -267,6 +273,7 @@ class SignupTest {
 		String registeredBody = requestCode(registered).andExpect(status().isTooManyRequests())
 			.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
 			.andExpect(jsonPath("$.expiresAt").doesNotExist())
+			.andExpect(jsonPath("$.expiresInSeconds").doesNotExist())
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
@@ -379,6 +386,10 @@ class SignupTest {
 
 	private static Instant expiresAt(String body) {
 		return Instant.parse(JsonPath.read(body, "$.expiresAt"));
+	}
+
+	private static long expiresInSeconds(String body) {
+		return JsonPath.<Number>read(body, "$.expiresInSeconds").longValue();
 	}
 
 	private String verifiedSignupToken(String email) throws Exception {

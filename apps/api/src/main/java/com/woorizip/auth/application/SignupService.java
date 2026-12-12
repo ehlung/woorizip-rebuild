@@ -102,12 +102,12 @@ public class SignupService {
 	}
 
 	/**
-	 * 가입 코드를 요청하고, 저장한 코드의 만료 시각을 돌려준다. 가입 여부와 관계없이 같은 요청 횟수 제한을 걸어, 응답이나
+	 * 가입 코드를 요청하고, 저장한 코드의 만료 시각과 남은 시간을 돌려준다. 가입 여부와 관계없이 같은 요청 횟수 제한을 걸어, 응답이나
 	 * 제한으로 가입 여부를 알 수 없게 한다(A-85). 같은 이메일로 동시에 요청해도 횟수 제한을 함께 통과하지 않도록, 이메일마다
 	 * 잠그고 센다.
 	 */
 	@Transactional
-	public Instant requestCode(String rawEmail) {
+	public IssuedCode requestCode(String rawEmail) {
 		String email = Emails.normalize(rawEmail);
 		this.locks.lockForTransaction("signup-email:" + email);
 		Instant now = this.clock.instant();
@@ -116,8 +116,8 @@ public class SignupService {
 			throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
 		}
 		// 이미 가입된 이메일에도 코드를 저장하되 보내지는 않는다. 코드 확인 응답(틀림, 5회 뒤 만료)이 가입하지 않은
-		// 이메일과 같아야 코드 확인 API로도 가입 여부를 알 수 없다(A-85). 돌려주는 만료 시각도 이 코드의 것이라 두 경우가
-		// 같은 규칙(요청 시각 + 10분)으로 나온다. 안내 메일의 발송 기한(1시간)은 응답에 쓰지 않는다.
+		// 이메일과 같아야 코드 확인 API로도 가입 여부를 알 수 없다(A-85). 돌려주는 만료 시각과 남은 시간도 이 코드의 것이라
+		// 두 경우가 같은 규칙(요청 시각 + 10분)으로 나온다. 안내 메일의 발송 기한(1시간)은 응답에 쓰지 않는다.
 		String code = SecretHashing.newSixDigitCode();
 		Instant expiresAt = now.plus(CODE_TTL);
 		this.codes.save(new EmailCode(EmailCodePurpose.SIGNUP, email, codeHash(email, code), now, expiresAt));
@@ -128,7 +128,7 @@ public class SignupService {
 		else {
 			this.mails.enqueue(MailKind.SIGNUP_CODE, SignupMails.code(email, code), expiresAt);
 		}
-		return expiresAt;
+		return new IssuedCode(expiresAt, Duration.between(now, expiresAt));
 	}
 
 	/**
@@ -192,6 +192,13 @@ public class SignupService {
 
 	private static String codeHash(String email, String code) {
 		return SecretHashing.sha256(EmailCodePurpose.SIGNUP.name(), email, code);
+	}
+
+	/**
+	 * 저장한 코드의 만료 시각과, 요청 시각부터 만료까지 남은 시간. 앱은 남은 시간을 응답을 받은 순간부터 세어 기기 시계가
+	 * 서버와 달라도 남은 시간이 어긋나지 않게 한다(plans/auth.md 정한 것 2026-12-12).
+	 */
+	public record IssuedCode(Instant expiresAt, Duration expiresIn) {
 	}
 
 	public record IssuedTicket(String signupToken, Instant expiresAt) {
