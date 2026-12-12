@@ -93,11 +93,11 @@ public class PasswordResetService {
 	}
 
 	/**
-	 * 재설정 코드를 요청한다. 요청 횟수는 가입 여부와 관계없이 저장한 코드 수로 센다. 같은 이메일로 동시에 요청해도 횟수
-	 * 제한을 함께 통과하지 않도록 이메일마다 잠그고 센다.
+	 * 재설정 코드를 요청하고, 저장한 코드의 만료 시각과 남은 시간을 돌려준다. 요청 횟수는 가입 여부와 관계없이 저장한 코드
+	 * 수로 센다. 같은 이메일로 동시에 요청해도 횟수 제한을 함께 통과하지 않도록 이메일마다 잠그고 센다.
 	 */
 	@Transactional
-	public void requestCode(String rawEmail) {
+	public IssuedEmailCode requestCode(String rawEmail) {
 		String email = Emails.normalize(rawEmail);
 		this.locks.lockForTransaction("password-reset-email:" + email);
 		Instant now = this.clock.instant();
@@ -105,12 +105,15 @@ public class PasswordResetService {
 				|| requestsSince(email, now.minus(Duration.ofDays(1))) >= DAILY_REQUEST_LIMIT) {
 			throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
 		}
+		// 가입하지 않은 이메일에도 코드를 저장하되 보내지는 않는다. 돌려주는 만료 시각과 남은 시간도 이 코드의 것이라
+		// 가입 여부와 관계없이 같은 규칙(요청 시각 + 10분)으로 나온다.
 		String code = SecretHashing.newSixDigitCode();
 		Instant expiresAt = now.plus(CODE_TTL);
 		this.codes.save(new EmailCode(EmailCodePurpose.PASSWORD_RESET, email, codeHash(email, code), now, expiresAt));
 		if (this.identities.existsByProviderAndSubject(IdentityProvider.EMAIL, email)) {
 			this.mails.enqueue(MailKind.PASSWORD_RESET_CODE, ResetMails.code(email, code), expiresAt);
 		}
+		return IssuedEmailCode.of(now, expiresAt);
 	}
 
 	/** 코드를 확인한다. 틀린 횟수는 실패 응답을 보내도 남아야 하므로 이 예외로는 롤백하지 않는다. */

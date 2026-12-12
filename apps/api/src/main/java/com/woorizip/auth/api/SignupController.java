@@ -40,8 +40,7 @@ class SignupController {
 	@PostMapping("/email-code")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	EmailCodeResponse requestCode(@Valid @RequestBody EmailCodeRequest request) {
-		SignupService.IssuedCode code = this.signup.requestCode(request.email());
-		return new EmailCodeResponse(code.expiresAt(), code.expiresIn().toSeconds());
+		return EmailCodeResponse.from(this.signup.requestCode(request.email()));
 	}
 
 	/** 코드를 확인하고 가입 확인 값을 발급한다. */
@@ -60,9 +59,6 @@ class SignupController {
 	}
 
 	record EmailCodeRequest(@NotBlank @Email @Size(max = 320) String email) {
-	}
-
-	record EmailCodeResponse(Instant expiresAt, long expiresInSeconds) {
 	}
 
 	record VerifyEmailCodeRequest(@NotBlank @Email @Size(max = 320) String email,

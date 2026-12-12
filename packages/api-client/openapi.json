@@ -130,6 +130,13 @@
         },
         "responses" : {
           "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailCodeResponse"
+                }
+              }
+            },
             "description" : "Accepted"
           },
           "default" : {

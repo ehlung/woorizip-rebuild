@@ -107,7 +107,7 @@ public class SignupService {
 	 * 잠그고 센다.
 	 */
 	@Transactional
-	public IssuedCode requestCode(String rawEmail) {
+	public IssuedEmailCode requestCode(String rawEmail) {
 		String email = Emails.normalize(rawEmail);
 		this.locks.lockForTransaction("signup-email:" + email);
 		Instant now = this.clock.instant();
@@ -128,7 +128,7 @@ public class SignupService {
 		else {
 			this.mails.enqueue(MailKind.SIGNUP_CODE, SignupMails.code(email, code), expiresAt);
 		}
-		return new IssuedCode(expiresAt, Duration.between(now, expiresAt));
+		return IssuedEmailCode.of(now, expiresAt);
 	}
 
 	/**
@@ -192,13 +192,6 @@ public class SignupService {
 
 	private static String codeHash(String email, String code) {
 		return SecretHashing.sha256(EmailCodePurpose.SIGNUP.name(), email, code);
-	}
-
-	/**
-	 * 저장한 코드의 만료 시각과, 요청 시각부터 만료까지 남은 시간. 앱은 남은 시간을 응답을 받은 순간부터 세어 기기 시계가
-	 * 서버와 달라도 남은 시간이 어긋나지 않게 한다(plans/auth.md 정한 것 2026-12-12).
-	 */
-	public record IssuedCode(Instant expiresAt, Duration expiresIn) {
 	}
 
 	public record IssuedTicket(String signupToken, Instant expiresAt) {

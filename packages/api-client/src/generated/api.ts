@@ -563,7 +563,7 @@ export const reset = async (resetPasswordRequest: ResetPasswordRequest, options?
 
 
 export type requestCode1Response202 = {
-  data: void
+  data: EmailCodeResponse
   status: 202
 }
 
