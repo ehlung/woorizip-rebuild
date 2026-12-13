@@ -2,9 +2,10 @@
 # 서버 없이 도는 흐름(apps/mobile/e2e/flows)은 두 플랫폼에서, 서버가 필요한 흐름(apps/mobile/e2e/server-flows)은 Android에서만
 # API 서버와 PostgreSQL을 함께 띄워 돌린다(docs/plans/app.md 정한 것 2026-12-10, PR 3-1).
 #
-# api.yml, mobile.yml과 같은 이유로 workflow는 모든 PR에서 실행하고, 앱과 관계없는 변경이면 job을 건너뛴다.
+# api.yml, mobile.yml과 같은 이유로 workflow는 모든 PR에서 실행하고, 앱과 서버에 관계없는 변경이면 job을 건너뛴다.
 # Android는 PR마다 돌고 e2e-changes와 e2e-android가 main의 필수 검사다. iOS는 main에 병합된 커밋과 수동 실행에서만
 # 돌고, 테스트 배포할 커밋을 가린다(docs/adr/0022-app-e2e-required-checks.md, 사용자 결정 2026-12-11).
+# Android는 앱이나 서버가 바뀌면 돌고, 서버 흐름을 돌리지 않는 iOS는 앱이 바뀔 때만 돈다(docs/adr/0023-e2e-on-server-changes.md).
 name: e2e
 
 on:
@@ -27,35 +28,44 @@ jobs:
     name: e2e-changes
     runs-on: ubuntu-latest
     outputs:
-      mobile: ${{ steps.diff.outputs.mobile }}
+      app: ${{ steps.diff.outputs.app }}
+      server: ${{ steps.diff.outputs.server }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # 앱이 실제로 실행하는 코드가 바뀐 경우만 돌린다. 테스트 파일, 타입 검사 고정 파일, 린트와 테스트 설정, 문서만
-      # 바뀌면 건너뛴다(사용자 결정, 2026-12-09). 출시용 빌드가 오래 걸리기 때문이다.
-      # Android E2E가 API 서버를 띄워 부르므로 서버 코드(apps/api의 테스트 밖)가 바뀌어도 돌린다(docs/plans/app.md PR 3-1).
+      # app: 앱이 실제로 실행하는 코드가 바뀌었는지. 테스트 파일, 타입 검사 고정 파일, 린트와 테스트 설정, 문서만 바뀌면
+      # 아니다(사용자 결정, 2026-12-09). 출시용 빌드가 오래 걸리기 때문이다.
+      # server: 서버 코드(apps/api에서 테스트 코드를 뺀 것)가 바뀌었는지. Android E2E가 API 서버를 띄워 부르기 때문이다
+      # (docs/adr/0023-e2e-on-server-changes.md, 사용자 결정 2026-12-13).
+      # 수동 실행이거나 비교할 커밋이 없으면 둘 다 참으로 둔다.
       - id: diff
-        name: 앱 변경 여부 확인
+        name: 앱과 서버 변경 여부 확인
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            echo "mobile=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE_SHA" HEAD \
-            | grep -vE '(^|/)__tests__/|(^|/)__typecheck__/|-test\.(ts|tsx)$|^apps/mobile/(src/test-utils\.tsx|jest\.setup\.js|eslint\.config\.js|tsconfig\.json|\.env\.example)$|^apps/api/src/test/' \
-            | grep -qE '^(apps/mobile/|apps/api/|packages/(design-tokens|core|api-client)/(src/|package\.json$)|package(-lock)?\.json$|\.nvmrc$|\.github/workflows/e2e\.yml$)'; then
-            echo "mobile=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "mobile=false" >> "$GITHUB_OUTPUT"
+          app=true
+          server=true
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$BASE_SHA" HEAD)
+            if ! printf '%s\n' "$changed" \
+              | grep -vE '(^|/)__tests__/|(^|/)__typecheck__/|-test\.(ts|tsx)$|^apps/mobile/(src/test-utils\.tsx|jest\.setup\.js|eslint\.config\.js|tsconfig\.json|\.env\.example)$' \
+              | grep -qE '^(apps/mobile/|packages/(design-tokens|core|api-client)/(src/|package\.json$)|package(-lock)?\.json$|\.nvmrc$|\.github/workflows/e2e\.yml$)'; then
+              app=false
+            fi
+            if ! printf '%s\n' "$changed" | grep -v '^apps/api/src/test/' | grep -q '^apps/api/'; then
+              server=false
+            fi
           fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "server=$server" >> "$GITHUB_OUTPUT"
 
   ios:
     name: e2e-ios
     needs: changes
     # PR에서는 건너뛴다. e2e-ios는 필수 검사가 아니다.
-    if: needs.changes.outputs.mobile == 'true' && github.event_name != 'pull_request'
+    if: needs.changes.outputs.app == 'true' && github.event_name != 'pull_request'
     # Expo SDK 58은 Xcode 26.4 이상이 필요하다. macOS 26 이미지의 기본 Xcode는 26.6이다(runner-images의 macos-26-arm64 목록).
     runs-on: macos-26
     timeout-minutes: 60
@@ -132,7 +142,7 @@ jobs:
   android:
     name: e2e-android
     needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    if: needs.changes.outputs.app == 'true' || needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:

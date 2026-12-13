@@ -66,7 +66,7 @@ iOS 실패 네 번 가운데 세 번은 앱 코드와 관계없는 실행기나 
 **C를 채택한다.** 사용자가 2026-12-11에 정했다.
 
 - `e2e-changes`와 `e2e-android`를 main의 필수 검사(저장소 ruleset "main 필수 검사")에 넣는다. `e2e-changes`도 넣는 것은 위 `needs` 동작 때문이다. api, mobile workflow에서 `api-changes`, `mobile-changes`를 필수로 둔 것과 같은 이유다.
-- 앱이 실제로 실행하는 코드가 바뀌지 않은 PR은 `e2e-android`를 건너뛰어 병합을 막지 않는다. 경로 조건은 0021 그대로다.
+- 앱이 실제로 실행하는 코드가 바뀌지 않은 PR은 `e2e-android`를 건너뛰어 병합을 막지 않는다. 경로 조건은 0021 그대로다([0023](0023-e2e-on-server-changes.md)에서 바뀜).
 - `e2e-ios`는 main에 병합된 커밋(push)과 수동 실행(workflow_dispatch)에서만 돈다. PR에서는 건너뛴다.
 - main에 연달아 병합하면 앞 커밋의 실행은 취소되고(workflow의 `concurrency` 설정) 마지막 커밋에만 결과가 남는다.
 - 앱을 테스트 배포하는 workflow를 만들 때, 배포할 커밋의 `e2e-ios`가 통과해야 배포되게 한다. 지금은 그 workflow가 없어 iOS 결과가 막는 것이 없고, 실패는 main 커밋의 검사 결과로 남는다.
