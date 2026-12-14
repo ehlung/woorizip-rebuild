@@ -5,6 +5,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -190,6 +193,81 @@ class PasswordResetTest {
 		requestCode(unknown).andExpect(status().isAccepted());
 	}
 
+	/**
+	 * 코드 요청 응답의 만료 시각과 남은 초는 비밀번호 찾기 화면(user-flows 화면 A-12)의 남은 시간에 쓴다. 앱은 남은 초를 응답을
+	 * 받은 순간부터 센다. 가입하지 않은 이메일에도 보내지 않는 코드를 같은 규칙으로 저장하므로, 응답의 모양과 값이 같고 그
+	 * 시각에 실제로 코드가 만료된다.
+	 */
+	@Test
+	void 코드_요청_응답의_만료_시각과_남은_초는_가입_여부와_관계없이_10분이고_그때_코드가_만료된다() throws Exception {
+		String registered = newUser();
+		String unknown = newEmail();
+		Instant requestedAt = this.clock.instant();
+
+		String registeredBody = requestCodeBody(registered);
+		String unknownBody = requestCodeBody(unknown);
+
+		assertThat(registeredBody).isEqualTo(unknownBody);
+		assertThat(JsonPath.<Map<String, Object>>read(registeredBody, "$")).containsOnlyKeys("expiresAt",
+				"expiresInSeconds");
+		Instant expiresAt = expiresAt(registeredBody);
+		assertThat(expiresAt).isEqualTo(requestedAt.plus(Duration.ofMinutes(10)));
+		assertThat(expiresInSeconds(registeredBody)).isEqualTo(600);
+
+		String code = codeSentTo(registered);
+		String wrong = wrongCode(code);
+		this.clock.advanceTo(expiresAt.minus(1, ChronoUnit.MICROS));
+		verify(registered, wrong).andExpect(jsonPath("$.code").value("EMAIL_CODE_INVALID"));
+		verify(unknown, wrong).andExpect(jsonPath("$.code").value("EMAIL_CODE_INVALID"));
+		this.clock.advanceTo(expiresAt);
+		verify(registered, code).andExpect(jsonPath("$.code").value("EMAIL_CODE_EXPIRED"));
+		verify(unknown, wrong).andExpect(jsonPath("$.code").value("EMAIL_CODE_EXPIRED"));
+	}
+
+	@Test
+	void 다시_보내면_새_코드의_만료_시각과_남은_초를_주고_가입_여부와_관계없이_같다() throws Exception {
+		String registered = newUser();
+		String unknown = newEmail();
+		Instant first = expiresAt(requestCodeBody(registered));
+		requestCode(unknown).andExpect(status().isAccepted());
+		this.clock.advance(Duration.ofMinutes(1));
+
+		String registeredBody = requestCodeBody(registered);
+		String unknownBody = requestCodeBody(unknown);
+
+		assertThat(registeredBody).isEqualTo(unknownBody);
+		assertThat(expiresAt(registeredBody)).isEqualTo(first.plus(Duration.ofMinutes(1)))
+			.isEqualTo(this.clock.instant().plus(Duration.ofMinutes(10)));
+		assertThat(expiresInSeconds(registeredBody)).isEqualTo(600);
+	}
+
+	/**
+	 * 횟수를 넘으면 만료 시각과 남은 초 없이 429만 준다. 앱은 앞서 받은 값으로 세던 남은 시간을 그대로 쓰고, 그 코드는 계속 쓸
+	 * 수 있다.
+	 */
+	@Test
+	void 횟수를_넘으면_가입_여부와_관계없이_같은_429이고_앞서_받은_코드는_그대로_쓸_수_있다() throws Exception {
+		String registered = newUser();
+		String unknown = newEmail();
+		requestCode(registered).andExpect(status().isAccepted());
+		requestCode(unknown).andExpect(status().isAccepted());
+
+		String registeredBody = requestCode(registered).andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
+			.andExpect(jsonPath("$.expiresAt").doesNotExist())
+			.andExpect(jsonPath("$.expiresInSeconds").doesNotExist())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		String unknownBody = requestCode(unknown).andExpect(status().isTooManyRequests())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+
+		assertThat(registeredBody).isEqualTo(unknownBody);
+		verify(registered, codeSentTo(registered)).andExpect(status().isOk());
+	}
+
 	@Test
 	void 로그인이_잠긴_이메일도_재설정할_수_있고_재설정하면_잠금이_풀린다() throws Exception {
 		String email = newUser();
@@ -325,6 +403,18 @@ class PasswordResetTest {
 
 	private ResultActions requestCode(String email) throws Exception {
 		return post("/auth/password-reset/email-code", "{\"email\":\"" + email + "\"}");
+	}
+
+	private String requestCodeBody(String email) throws Exception {
+		return requestCode(email).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+	}
+
+	private static Instant expiresAt(String body) {
+		return Instant.parse(JsonPath.read(body, "$.expiresAt"));
+	}
+
+	private static long expiresInSeconds(String body) {
+		return JsonPath.<Number>read(body, "$.expiresInSeconds").longValue();
 	}
 
 	private ResultActions verify(String email, String code) throws Exception {
