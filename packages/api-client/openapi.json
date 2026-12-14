@@ -130,6 +130,13 @@
         },
         "responses" : {
           "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailCodeResponse"
+                }
+              }
+            },
             "description" : "Accepted"
           },
           "default" : {
@@ -240,6 +247,13 @@
         },
         "responses" : {
           "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailCodeResponse"
+                }
+              }
+            },
             "description" : "Accepted"
           },
           "default" : {
@@ -1427,6 +1441,20 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "EmailCodeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresInSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "expiresAt", "expiresInSeconds" ]
       },
       "FamilyInfo" : {
         "type" : "object",
