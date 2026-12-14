@@ -114,7 +114,7 @@ apps/api/gradlew -p apps/api test           # 테스트 (Docker 필요). API 명
 npm run generate --workspace @woorizip/api-client
 ```
 
-모바일 앱은 Expo SDK 58이고, 개발용 빌드(expo-dev-client)로 엽니다. `npm run mobile:start`는 개발용 빌드에 붙는 개발 서버를 켜므로, 시뮬레이터나 휴대폰에 개발용 빌드를 처음 한 번 설치해 둡니다. 휴대폰에서 열 때는 컴퓨터와 같은 Wi-Fi에 두고, `apps/mobile/.env`의 서버 주소를 이 컴퓨터의 IP로 바꿉니다. 개발 중에는 홈의 "컴포넌트 미리보기"에서 공통 컴포넌트를 작게, 보통, 크게로 바꿔 가며 볼 수 있고, "녹화 형식 확인"에서 녹화 설정별 파일을 만들어 볼 수 있습니다.
+모바일 앱은 Expo SDK 58이고, 개발용 빌드(expo-dev-client)로 엽니다. `npm run mobile:start`는 개발용 빌드에 붙는 개발 서버를 켜므로, 시뮬레이터나 휴대폰에 개발용 빌드를 처음 한 번 설치해 둡니다. 휴대폰에서 열 때는 컴퓨터와 같은 Wi-Fi에 두고, `apps/mobile/.env`의 서버 주소를 이 컴퓨터의 IP로 바꿉니다. 개발 중에는 시작 화면과 홈의 "컴포넌트 미리보기"에서 공통 컴포넌트를 작게, 보통, 크게로 바꿔 가며 볼 수 있고, "녹화 형식 확인"에서 녹화 설정별 파일을 만들어 볼 수 있습니다.
 
 ```bash
 cd apps/mobile
@@ -173,12 +173,29 @@ sh e2e/build.sh ios                              # iOS 시뮬레이터용 출시
 xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/zip.app
 ANDROID_ARCHITECTURES=arm64-v8a sh e2e/build.sh android   # Android 출시용 빌드 (APK, 에뮬레이터 구조만)
 adb install -r android/app/build/outputs/apk/release/app-release.apk
-maestro test e2e/flows                           # 켜져 있는 시뮬레이터나 에뮬레이터에서 흐름 실행
+maestro test e2e/flows                           # 켜져 있는 시뮬레이터나 에뮬레이터에서 서버 없이 도는 흐름 실행
 ```
 
 빌드할 때 `E2E_NATIVE_CACHE`에 폴더를 주면(예: `E2E_NATIVE_CACHE=/tmp/e2e-ios sh e2e/build.sh ios`), 처음에는 전체 빌드를 해서 그 폴더에 두고, 다음부터는 네이티브 코드가 그대로일 때 보관한 빌드에 JS만 새로 넣습니다. CI가 이 방식으로 빌드 시간을 줄입니다. 네이티브 코드가 그대로인지 가리는 기준은 [앱 화면 작업 계획](docs/plans/app.md)의 PR 2-1에 있습니다.
 
-CI는 앱이 바뀐 PR마다 Android 에뮬레이터에서 이 흐름을 돌리고, 통과해야 병합할 수 있습니다. iOS 시뮬레이터에서는 main에 병합된 뒤에 돌고, GitHub Actions에서 `e2e` workflow를 직접 실행(Run workflow)해 돌릴 수도 있습니다([ADR 0022](docs/adr/0022-app-e2e-required-checks.md)).
+`e2e/flows`의 흐름은 서버 없이 돕니다. 로그인처럼 서버가 필요한 흐름은 `e2e/server-flows`에 있고 Android 에뮬레이터에서만 돌립니다. 로컬 PostgreSQL과 API 서버를 켜 두고, E2E 계정을 만든 뒤 에뮬레이터용 서버 주소로 빌드합니다. 계정 값은 `MAESTRO_`로 시작하는 환경 변수로 주며, 계정 스크립트와 Maestro 흐름이 같은 값을 읽습니다.
+
+```bash
+cd infra && docker compose up -d && cd ..
+# 서버 로그를 파일로 남깁니다. local 프로필은 가입 인증 코드를 메일 대신 이 로그에 씁니다.
+JAVA_HOME="$(/usr/libexec/java_home -v 25)" apps/api/gradlew -p apps/api bootRun --args='--spring.profiles.active=local' > /tmp/woorizip-api.log 2>&1 &
+
+cd apps/mobile
+export MAESTRO_E2E_EMAIL=e2e-login@woorizip.test MAESTRO_E2E_PASSWORD=e2e-password MAESTRO_E2E_NICKNAME=곰돌이
+API_LOG=/tmp/woorizip-api.log node e2e/create-account.js   # 서버가 뜨기를 기다려 가입 API로 계정을 만듭니다. 이미 있으면 건너뜁니다
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8080 ANDROID_ARCHITECTURES=arm64-v8a sh e2e/build.sh android
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+maestro test e2e/flows e2e/server-flows
+```
+
+에뮬레이터 안에서 이 컴퓨터는 `10.0.2.2`입니다. Android는 출시용 빌드에서 평문 http를 막으므로, `e2e/build.sh`가 Android E2E 빌드에서만 평문 http를 허용합니다(`app.config.js`). 이 설정은 빌드 스크립트가 만든 `apps/mobile/android` 폴더에 남으므로, E2E 빌드 뒤에 다른 Android 빌드를 할 때는 먼저 `npx expo prebuild --platform android --clean`으로 폴더를 다시 만듭니다. 계정 스크립트는 이 컴퓨터의 서버(localhost, 127.0.0.1, 10.0.2.2)만 부릅니다.
+
+CI는 앱이나 서버가 바뀐 PR마다 Android 에뮬레이터에서 두 폴더의 흐름을 돌리고, 통과해야 병합할 수 있습니다. 이때 PostgreSQL과 API 서버도 함께 띄웁니다. iOS 시뮬레이터에서는 서버 없이 도는 흐름만 main에 병합된 뒤에 돌고, GitHub Actions에서 `e2e` workflow를 직접 실행(Run workflow)해 돌릴 수도 있습니다([ADR 0022](docs/adr/0022-app-e2e-required-checks.md)).
 
 로컬(`local` 프로필)은 메일을 실제로 보내지 않습니다. 가입 인증 코드와 비밀번호 재설정 코드는 API 서버 로그의 "가짜 메일 발송"에서 확인합니다.
 

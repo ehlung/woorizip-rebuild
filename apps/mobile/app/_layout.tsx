@@ -1,16 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fontFamily } from '@woorizip/design-tokens';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '../src/components';
 import { connectQueryManagers, createQueryClient } from '../src/data/query-client';
 import { SessionProvider } from '../src/data/session';
+import { RootNavigator } from '../src/navigation/RootNavigator';
 import { ScreenSizeProvider } from '../src/theme/ScreenSizeProvider';
 
-// 글꼴을 다 불러오기 전에는 시작 화면을 그대로 둔다. 기본 글꼴로 잠깐 그렸다가 바뀌어 보이지 않게 한다.
+// 글꼴과 로그인 상태를 다 읽기 전에는 시작 화면(splash)을 그대로 둔다. 기본 글꼴로 잠깐 그리거나 로그인 화면이
+// 잠깐 보였다가 홈으로 바뀌어 보이지 않게 한다. 걷는 일은 RootNavigator가 로그인 상태를 다 읽은 뒤에 한다.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const fonts = {
@@ -26,12 +27,6 @@ export default function RootLayout() {
 
   useEffect(() => connectQueryManagers(), []);
 
-  useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [loaded, error]);
-
   // 글꼴을 불러오지 못해도 앱은 연다. 기기 기본 글꼴로 보인다.
   if (!loaded && !error) {
     return null;
@@ -43,7 +38,7 @@ export default function RootLayout() {
         <ToastProvider>
           <QueryClientProvider client={queryClient}>
             <SessionProvider>
-              <Stack screenOptions={{ headerShown: false }} />
+              <RootNavigator />
             </SessionProvider>
           </QueryClientProvider>
         </ToastProvider>

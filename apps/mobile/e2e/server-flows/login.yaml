@@ -1,0 +1,46 @@
+# 서버가 필요한 흐름. Android E2E에서만 돈다(docs/plans/app.md 정한 것 2026-12-10, PR 3-1).
+# 앱은 http://10.0.2.2:8080으로 이 컴퓨터의 API 서버(local 프로필)를 부르고, 계정은 e2e/create-account.js가 만든다.
+# 계정 값은 셸 환경 변수 MAESTRO_E2E_EMAIL, MAESTRO_E2E_PASSWORD, MAESTRO_E2E_NICKNAME에서 읽는다.
+#
+# 틀린 비밀번호는 같은 문구로 거절되고, 맞게 넣으면 홈에 별명이 보이고 계정의 화면 크기(크게)가 적용된다.
+# 로그아웃한 뒤 다시 로그인 화면을 열면 로그인한 이메일이 채워져 있다.
+#
+# 로그인은 로그인 단추 대신 키보드의 이동 키(Enter)로 보낸다. CI 에뮬레이터 화면(320x640)에서는 키보드가 로그인 단추를
+# 덮어, 단추를 누르면 키보드가 눌렸다. 맞는 비밀번호는 틀린 비밀번호를 지우고 다시 쓰지 않고, 뒤로 단추로 시작 화면에
+# 갔다가 로그인 화면을 새로 열어 빈 칸에 넣는다. CI에서 지우고 다시 쓴 칸에는 맞는 비밀번호 길이가 아닌 글자가 들어 있었다.
+# 단추 누르기는 화면 이동 테스트가 확인한다(src/navigation/__tests__/navigation-test.tsx, docs/plans/app.md PR 3-1의
+# 2026-12-14 기록).
+appId: com.woorizip.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn:
+    id: "welcome-start"
+- tapOn:
+    id: "login-email"
+- inputText: ${MAESTRO_E2E_EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: "not-the-password"
+- pressKey: Enter
+- assertVisible: "이메일 또는 비밀번호가 맞지 않아요."
+- tapOn: "뒤로"
+- tapOn:
+    id: "welcome-start"
+- tapOn:
+    id: "login-email"
+- inputText: ${MAESTRO_E2E_EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${MAESTRO_E2E_PASSWORD}
+- pressKey: Enter
+- assertVisible: "${MAESTRO_E2E_NICKNAME}님, 반가워요."
+- assertVisible: "화면 크기: 크게"
+- tapOn:
+    id: "home-sign-out"
+- tapOn:
+    id: "welcome-start"
+- assertVisible:
+    id: "login-email"
+    text: ${MAESTRO_E2E_EMAIL}

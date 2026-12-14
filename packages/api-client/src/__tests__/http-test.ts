@@ -3,7 +3,7 @@
  */
 import type { TokenResponse } from '../generated/api';
 import { apiFetch, configureApiClient, endSession, type RefreshTokenStore, startSession } from '../http';
-import { ApiError, NetworkError } from '../result';
+import { ApiError, NetworkError, ok } from '../result';
 
 const NOW = Date.parse('2026-12-07T00:00:00Z');
 const MINUTE = 60_000;
@@ -193,5 +193,21 @@ describe('공통 HTTP 계층', () => {
     const result = await get('/me');
 
     expect(result).toMatchObject({ status: 502, data: undefined });
+  });
+
+  test('실패 응답의 Retry-After(초)를 ApiError에 담는다. 초가 아닌 값은 버린다', async () => {
+    setUp(async () => {
+      const response = json(429, { status: 429, code: 'LOGIN_LOCKED' });
+      response.headers.set('Retry-After', '30');
+      return response;
+    });
+
+    const error = await ok(apiFetch<{ status: number; data: unknown; headers: Headers }>('/auth/login', { method: 'POST' })).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 429, code: 'LOGIN_LOCKED', retryAfterSeconds: 30 });
+    expect(new ApiError(429, undefined, new Headers({ 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' })).retryAfterSeconds).toBeUndefined();
   });
 });

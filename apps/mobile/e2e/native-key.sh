@@ -15,6 +15,12 @@ set -eu
 platform="${1:?ios 또는 android를 주세요}"
 cd "$(dirname "$0")/.."
 
+# Android E2E 빌드는 평문 http를 허용하는 설정으로 빌드한다(app.config.js, build.sh). fingerprint는 app.config.js를 거친
+# 설정으로 계산하므로, build.sh와 같은 값을 켜야 이 설정이 키에 들어간다.
+if [ "$platform" = android ]; then
+  export E2E_ALLOW_CLEARTEXT=1
+fi
+
 fingerprint="$(npx @expo/fingerprint fingerprint:generate --platform "$platform" \
   | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).hash))")"
 
