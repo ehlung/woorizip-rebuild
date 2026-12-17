@@ -36,6 +36,27 @@ describe('오류 표', () => {
     );
   });
 
+  test('코드 요청 횟수를 넘은 오류도 남은 시간을 문구에 넣는다', () => {
+    const limited = (seconds: string) =>
+      new ApiError(429, { status: 429, code: 'TOO_MANY_REQUESTS' }, new Headers({ 'Retry-After': seconds }));
+
+    expect(describeError(limited('40')).message).toBe('요청이 너무 많아요. 40초 뒤에 다시 시도해 주세요.');
+    expect(describeError(limited('85800')).message).toBe('요청이 너무 많아요. 24시간 뒤에 다시 시도해 주세요.');
+    expect(describeError(new ApiError(429, { status: 429, code: 'TOO_MANY_REQUESTS' })).message).toBe(
+      errorTable.TOO_MANY_REQUESTS.message,
+    );
+  });
+
+  test('1시간부터는 시간으로 올림해 쓴다', () => {
+    expect([formatWait(3540), formatWait(3541), formatWait(3600), formatWait(3601), formatWait(86_400)]).toEqual([
+      '59분',
+      '1시간',
+      '1시간',
+      '2시간',
+      '24시간',
+    ]);
+  });
+
   test('남은 시간은 1분 아래면 초, 1분부터는 분으로 올림해 쓴다', () => {
     expect([formatWait(0), formatWait(30), formatWait(59), formatWait(60), formatWait(61), formatWait(900)]).toEqual([
       '1초',

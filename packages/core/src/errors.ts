@@ -53,16 +53,24 @@ const unknown: ErrorDescription = { message: '잠시 문제가 생겼어요. 다
 
 /**
  * 잠겨서 기다려야 하는 오류. 서버가 남은 시간(Retry-After)을 주면 문구의 "잠시 뒤에"를 "30초 뒤에"처럼 바꾼다
- * (docs/plans/auth.md 2026-11-26, docs/plans/app.md PR 3-1).
+ * (docs/plans/auth.md 2026-11-26과 2026-12-17, docs/plans/app.md PR 3-1).
  */
-const waitCodes: ReadonlySet<ApiProblemCode> = new Set<ApiProblemCode>(['LOGIN_LOCKED', 'INVITE_CODE_LOCKED']);
+const waitCodes: ReadonlySet<ApiProblemCode> = new Set<ApiProblemCode>([
+  'LOGIN_LOCKED',
+  'INVITE_CODE_LOCKED',
+  'TOO_MANY_REQUESTS',
+]);
 
-/** 남은 초를 화면에 쓸 말로 바꾼다. 1분 이상은 분으로 올림한다. 짧게 알려 주고 일찍 다시 시도해 또 막히지 않게 한다. */
+/**
+ * 남은 초를 화면에 쓸 말로 바꾼다. 1분 이상은 분으로, 1시간 이상은 시간으로 올림한다. 짧게 알려 주고 일찍 다시 시도해 또
+ * 막히지 않게 한다.
+ */
 export function formatWait(seconds: number): string {
   if (seconds < 60) {
     return `${Math.max(1, Math.ceil(seconds))}초`;
   }
-  return `${Math.ceil(seconds / 60)}분`;
+  const minutes = Math.ceil(seconds / 60);
+  return minutes < 60 ? `${minutes}분` : `${Math.ceil(minutes / 60)}시간`;
 }
 
 /** 요청에서 난 오류를 화면 문구와 다음 행동으로 바꾼다. */

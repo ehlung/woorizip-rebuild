@@ -54,10 +54,6 @@ public class SignupService {
 
 	static final Duration ALREADY_REGISTERED_MAIL_TTL = Duration.ofHours(1);
 
-	static final Duration REQUEST_INTERVAL = Duration.ofMinutes(1);
-
-	static final int DAILY_REQUEST_LIMIT = 10;
-
 	/** 약관 문서가 아직 없어 v0으로 기록한다. 약관을 쓰면 올린다. */
 	static final String CONSENT_VERSION = "v0";
 
@@ -111,10 +107,7 @@ public class SignupService {
 		String email = Emails.normalize(rawEmail);
 		this.locks.lockForTransaction("signup-email:" + email);
 		Instant now = this.clock.instant();
-		if (this.mails.countSince(email, SIGNUP_MAILS, now.minus(REQUEST_INTERVAL)) > 0
-				|| this.mails.countSince(email, SIGNUP_MAILS, now.minus(Duration.ofDays(1))) >= DAILY_REQUEST_LIMIT) {
-			throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
-		}
+		CodeRequestLimit.check(this.mails.createdTimesSince(email, SIGNUP_MAILS, now.minus(CodeRequestLimit.WINDOW)), now);
 		// 이미 가입된 이메일에도 코드를 저장하되 보내지는 않는다. 코드 확인 응답(틀림, 5회 뒤 만료)이 가입하지 않은
 		// 이메일과 같아야 코드 확인 API로도 가입 여부를 알 수 없다(A-85). 돌려주는 만료 시각과 남은 시간도 이 코드의 것이라
 		// 두 경우가 같은 규칙(요청 시각 + 10분)으로 나온다. 안내 메일의 발송 기한(1시간)은 응답에 쓰지 않는다.

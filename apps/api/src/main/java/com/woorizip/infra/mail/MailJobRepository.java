@@ -27,7 +27,14 @@ public interface MailJobRepository extends JpaRepository<MailJob, Long> {
 			nativeQuery = true)
 	Optional<MailJob> lockPending(@Param("id") long id);
 
-	long countByRecipientAndKindInAndCreatedAtAfter(String recipient, Collection<MailKind> kinds, Instant after);
+	/** 그 이메일로 {@code after} 이후에 만든 메일의 시각. 최근 것부터. */
+	@Query("""
+			SELECT j.createdAt FROM MailJob j
+			WHERE j.recipient = :recipient AND j.kind IN :kinds AND j.createdAt > :after
+			ORDER BY j.createdAt DESC
+			""")
+	List<Instant> findCreatedTimesAfter(@Param("recipient") String recipient,
+			@Param("kinds") Collection<MailKind> kinds, @Param("after") Instant after);
 
 	List<MailJob> findByRecipientOrderByIdAsc(String recipient);
 
