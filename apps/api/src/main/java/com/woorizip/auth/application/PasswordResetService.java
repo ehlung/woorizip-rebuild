@@ -52,10 +52,6 @@ public class PasswordResetService {
 
 	static final Duration CHANGED_MAIL_TTL = Duration.ofDays(1);
 
-	static final Duration REQUEST_INTERVAL = Duration.ofMinutes(1);
-
-	static final int DAILY_REQUEST_LIMIT = 10;
-
 	private final EmailCodeRepository codes;
 
 	private final PasswordResetTicketRepository tickets;
@@ -101,10 +97,8 @@ public class PasswordResetService {
 		String email = Emails.normalize(rawEmail);
 		this.locks.lockForTransaction("password-reset-email:" + email);
 		Instant now = this.clock.instant();
-		if (requestsSince(email, now.minus(REQUEST_INTERVAL)) > 0
-				|| requestsSince(email, now.minus(Duration.ofDays(1))) >= DAILY_REQUEST_LIMIT) {
-			throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
-		}
+		CodeRequestLimit.check(this.codes.findCreatedTimesAfter(EmailCodePurpose.PASSWORD_RESET, email,
+				now.minus(CodeRequestLimit.WINDOW)), now);
 		// 가입하지 않은 이메일에도 코드를 저장하되 보내지는 않는다. 돌려주는 만료 시각과 남은 시간도 이 코드의 것이라
 		// 가입 여부와 관계없이 같은 규칙(요청 시각 + 10분)으로 나온다.
 		String code = SecretHashing.newSixDigitCode();
@@ -165,10 +159,6 @@ public class PasswordResetService {
 		this.pushDevices.deleteAllOfUser(identity.get().getUser().getId());
 		this.loginFailures.findById(email).ifPresent(this.loginFailures::delete);
 		this.mails.enqueue(MailKind.PASSWORD_CHANGED, ResetMails.changed(email), now.plus(CHANGED_MAIL_TTL));
-	}
-
-	private long requestsSince(String email, Instant since) {
-		return this.codes.countByPurposeAndEmailAndCreatedAtAfter(EmailCodePurpose.PASSWORD_RESET, email, since);
 	}
 
 	private static String codeHash(String email, String code) {

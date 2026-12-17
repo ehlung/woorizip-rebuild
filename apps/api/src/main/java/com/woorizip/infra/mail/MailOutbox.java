@@ -3,6 +3,7 @@ package com.woorizip.infra.mail;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -36,10 +37,10 @@ public class MailOutbox {
 		this.events.publishEvent(new MailJobCreated(job.getId()));
 	}
 
-	/** 같은 이메일로 {@code since} 이후에 만든 메일 수. 요청 횟수 제한에 쓴다. */
+	/** 같은 이메일로 {@code since} 이후에 만든 메일의 시각. 최근 것부터. 요청 횟수 제한에 쓴다. */
 	@Transactional(readOnly = true)
-	public long countSince(String recipient, Collection<MailKind> kinds, Instant since) {
-		return this.jobs.countByRecipientAndKindInAndCreatedAtAfter(recipient, kinds, since);
+	public List<Instant> createdTimesSince(String recipient, Collection<MailKind> kinds, Instant since) {
+		return this.jobs.findCreatedTimesAfter(recipient, kinds, since);
 	}
 
 	record MailJobCreated(long jobId) {

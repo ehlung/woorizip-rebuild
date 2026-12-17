@@ -1,6 +1,7 @@
 package com.woorizip.auth.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -185,10 +186,35 @@ class PasswordResetTest {
 		requestCode(registered).andExpect(status().isAccepted());
 		requestCode(unknown).andExpect(status().isAccepted());
 
-		requestCode(registered).andExpect(status().isTooManyRequests());
-		requestCode(unknown).andExpect(status().isTooManyRequests());
+		this.clock.advance(Duration.ofSeconds(20));
+		requestCode(registered).andExpect(status().isTooManyRequests())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, "40"));
+		requestCode(unknown).andExpect(status().isTooManyRequests())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, "40"));
 
-		this.clock.advance(Duration.ofMinutes(1));
+		this.clock.advance(Duration.ofSeconds(40));
+		requestCode(registered).andExpect(status().isAccepted());
+		requestCode(unknown).andExpect(status().isAccepted());
+	}
+
+	@Test
+	void 하루_10번을_넘기면_가입_여부와_관계없이_첫_요청이_하루를_넘길_때까지_남은_시간을_준다() throws Exception {
+		String registered = newUser();
+		String unknown = newEmail();
+		for (int i = 0; i < 10; i++) {
+			requestCode(registered).andExpect(status().isAccepted());
+			requestCode(unknown).andExpect(status().isAccepted());
+			this.clock.advance(Duration.ofMinutes(1));
+		}
+
+		Duration untilFirstExpires = Duration.ofDays(1).minusMinutes(10);
+		String seconds = Long.toString(untilFirstExpires.toSeconds());
+		requestCode(registered).andExpect(status().isTooManyRequests())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, seconds));
+		requestCode(unknown).andExpect(status().isTooManyRequests())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, seconds));
+
+		this.clock.advance(untilFirstExpires);
 		requestCode(registered).andExpect(status().isAccepted());
 		requestCode(unknown).andExpect(status().isAccepted());
 	}

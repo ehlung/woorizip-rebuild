@@ -2,6 +2,7 @@ package com.woorizip.auth.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,6 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -274,10 +276,12 @@ class SignupTest {
 			.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
 			.andExpect(jsonPath("$.expiresAt").doesNotExist())
 			.andExpect(jsonPath("$.expiresInSeconds").doesNotExist())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, "60"))
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
 		String freshBody = requestCode(fresh).andExpect(status().isTooManyRequests())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, "60"))
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
@@ -291,10 +295,12 @@ class SignupTest {
 		String email = newEmail();
 		requestCode(email).andExpect(status().isAccepted());
 
+		this.clock.advance(Duration.ofSeconds(20));
 		requestCode(email).andExpect(status().isTooManyRequests())
-			.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+			.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, "40"));
 
-		this.clock.advance(Duration.ofMinutes(1));
+		this.clock.advance(Duration.ofSeconds(40));
 		requestCode(email).andExpect(status().isAccepted());
 	}
 
@@ -331,7 +337,16 @@ class SignupTest {
 			this.clock.advance(Duration.ofMinutes(1));
 		}
 
-		requestCode(email).andExpect(status().isTooManyRequests());
+		// 첫 요청이 10분 전이라, 그 요청이 하루를 넘기는 23시간 50분 뒤에 다시 요청할 수 있다.
+		Duration untilFirstExpires = Duration.ofDays(1).minusMinutes(10);
+		requestCode(email).andExpect(status().isTooManyRequests())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, Long.toString(untilFirstExpires.toSeconds())));
+
+		this.clock.advance(untilFirstExpires.minusSeconds(1));
+		requestCode(email).andExpect(status().isTooManyRequests())
+			.andExpect(header().string(HttpHeaders.RETRY_AFTER, "1"));
+		this.clock.advance(Duration.ofSeconds(1));
+		requestCode(email).andExpect(status().isAccepted());
 	}
 
 	@Test

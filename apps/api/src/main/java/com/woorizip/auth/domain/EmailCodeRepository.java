@@ -1,6 +1,7 @@
 package com.woorizip.auth.domain;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
@@ -16,8 +17,14 @@ public interface EmailCodeRepository extends JpaRepository<EmailCode, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<EmailCode> findFirstByPurposeAndEmailOrderByCreatedAtDescIdDesc(EmailCodePurpose purpose, String email);
 
-	/** 그 이메일로 {@code after} 이후에 만든 코드 수. 비밀번호 재설정의 요청 횟수 제한에 쓴다. */
-	long countByPurposeAndEmailAndCreatedAtAfter(EmailCodePurpose purpose, String email, Instant after);
+	/** 그 이메일로 {@code after} 이후에 만든 코드의 시각. 최근 것부터. 비밀번호 재설정의 요청 횟수 제한에 쓴다. */
+	@Query("""
+			SELECT c.createdAt FROM EmailCode c
+			WHERE c.purpose = :purpose AND c.email = :email AND c.createdAt > :after
+			ORDER BY c.createdAt DESC
+			""")
+	List<Instant> findCreatedTimesAfter(@Param("purpose") EmailCodePurpose purpose, @Param("email") String email,
+			@Param("after") Instant after);
 
 	/** 회원 탈퇴 때 그 이메일의 인증 코드 기록을 지운다. */
 	@Modifying

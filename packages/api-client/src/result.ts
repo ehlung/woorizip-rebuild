@@ -5,8 +5,8 @@ export class ApiError extends Error {
   readonly status: number;
   readonly problem: ApiProblem | undefined;
   /**
-   * 다시 시도할 수 있을 때까지 남은 초. 서버는 로그인 잠금, 초대 코드 잠금, 다시 찍기 제한에 `Retry-After` 헤더로 준다
-   * (서버 `ApiException.retryAfter`, RFC 9110 10.2.3). 헤더가 없거나 초가 아니면 undefined다.
+   * 다시 시도할 수 있을 때까지 남은 초. 서버는 로그인 잠금, 초대 코드 잠금, 다시 찍기 제한, 인증 코드 요청 제한에
+   * `Retry-After` 헤더로 준다(서버 `ApiException.retryAfter`, RFC 9110 10.2.3). 헤더가 없거나 초가 아니면 undefined다.
    */
   readonly retryAfterSeconds: number | undefined;
 
