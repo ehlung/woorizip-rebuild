@@ -314,6 +314,19 @@ export interface MyAccount {
   userId: number;
 }
 
+export type MyAccountRequestScreenSize = typeof MyAccountRequestScreenSize[keyof typeof MyAccountRequestScreenSize];
+
+
+export const MyAccountRequestScreenSize = {
+  SMALL: 'SMALL',
+  MEDIUM: 'MEDIUM',
+  LARGE: 'LARGE',
+} as const;
+
+export interface MyAccountRequest {
+  screenSize: MyAccountRequestScreenSize;
+}
+
 export interface RefreshRequest {
   /** @minLength 1 */
   refreshToken: string;
@@ -1547,6 +1560,46 @@ export const me = async ( options?: Parameters<typeof apiFetch>[1]): Promise<meR
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type changeMeResponse200 = {
+  data: MyAccount
+  status: 200
+}
+
+export type changeMeResponseDefault = {
+  data: ApiProblem
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type changeMeResponseSuccess = (changeMeResponse200) & {
+  headers: Headers;
+};
+export type changeMeResponseError = (changeMeResponseDefault) & {
+  headers: Headers;
+};
+
+export type changeMeResponse = (changeMeResponseSuccess | changeMeResponseError)
+
+export const getChangeMeUrl = () => {
+
+
+
+
+  return `/me`
+}
+
+export const changeMe = async (myAccountRequest: MyAccountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<changeMeResponse> => {
+
+  return apiFetch<changeMeResponse>(getChangeMeUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(myAccountRequest)
   }
 );}
 

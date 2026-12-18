@@ -91,6 +91,13 @@ public class FamilyTestSupport {
 			.perform(MockMvcRequestBuilders.delete(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
 	}
 
+	public ResultActions patch(String token, String path, String json) throws Exception {
+		return this.mvc.perform(MockMvcRequestBuilders.patch(path)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(json));
+	}
+
 	public ResultActions post(String token, String path, String json) throws Exception {
 		return this.mvc.perform(MockMvcRequestBuilders.post(path)
 			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

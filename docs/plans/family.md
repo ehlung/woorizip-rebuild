@@ -26,6 +26,7 @@
 | API | 하는 일 | 응답 |
 | --- | --- | --- |
 | `GET /me` | 내 계정과 지금 속한 가족 | 200 `{userId, nickname, screenSize, family: {familyId, name} 또는 null}` |
+| `PATCH /me` `{screenSize}` | 화면 크기를 바꿔 계정에 저장한다(2026-12-18 더함, [plans/app.md](app.md) PR 8-1) | 200 `GET /me`와 같다. 세 단계가 아닌 값이나 빈 값은 400 |
 | `POST /families` `{name}` | 가족을 만들고 초대 코드를 발급한다. 만든 사람이 가입 때의 별명으로 방장이 된다 | 201 가족 정보. 이미 가족에 속해 있으면 409 |
 | `POST /family-invites/lookup` `{inviteCode}` | 초대 코드로 들어갈 가족을 확인한다(화면 A-08) | 200 `{familyName, ownerNickname, memberCount, myNicknameTaken}`. 없는 코드면 404 `INVITE_CODE_INVALID`. 틀린 입력이 1시간에 10번이 되면 429 `INVITE_CODE_LOCKED`와 `Retry-After` |
 | `POST /family-invites/accept` `{inviteCode, nickname?}` | 초대 코드로 가족에 들어간다. 별명을 보내지 않으면 가입 때의 별명으로 들어간다 | 201 가족 정보. 이미 가족에 속해 있으면 409 `ALREADY_IN_FAMILY`, 20명이 찼으면 409 `FAMILY_FULL`, 가족에 같은 별명이 있으면 409 `NICKNAME_TAKEN`. 틀린 코드는 확인과 같이 센다 |

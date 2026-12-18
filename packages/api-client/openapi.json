@@ -1102,6 +1102,42 @@
           }
         },
         "tags" : [ "my-account-controller" ]
+      },
+      "patch" : {
+        "operationId" : "changeMe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyAccount"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "오류. 앱은 code로 처리 방식을 정한다"
+          }
+        },
+        "tags" : [ "my-account-controller" ]
       }
     },
     "/me/account-deletion" : {
@@ -1600,6 +1636,16 @@
           }
         },
         "required" : [ "family", "nickname", "screenSize", "userId" ]
+      },
+      "MyAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "screenSize" : {
+            "type" : "string",
+            "enum" : [ "SMALL", "MEDIUM", "LARGE" ]
+          }
+        },
+        "required" : [ "screenSize" ]
       },
       "MyFamily" : {
         "type" : "object",
