@@ -411,6 +411,31 @@ class AccountDeletionTest {
 		}
 	}
 
+	/**
+	 * 탈퇴하는 도중에 다른 기기에서 화면 크기를 바꿔도 오류가 나지 않는다. 트리거로 탈퇴가 로그인 수단을 지운 직후 멈추게
+	 * 하고, 그사이 화면 크기를 바꾼다. 계정을 읽고 나서 저장하면 저장할 때 행이 없어 500이 된다.
+	 */
+	@Test
+	void 탈퇴하는_도중에_화면_크기를_바꾸면_로그인이_필요하다고_답한다() throws Exception {
+		Account mom = signUp("엄마");
+
+		pauseAfterDeleting("user_identities", "OLD.user_id = " + mom.userId());
+		ExecutorService pool = Executors.newSingleThreadExecutor();
+		try {
+			Future<Integer> deletion = pool.submit(() -> statusOf(delete(mom.token(), PASSWORD)));
+			waitUntilPaused();
+
+			int changed = statusOf(this.api.patch(mom.token(), "/me", "{\"screenSize\":\"LARGE\"}"));
+
+			assertThat(deletion.get()).isEqualTo(204);
+			assertThat(changed).isEqualTo(401);
+		}
+		finally {
+			pool.shutdownNow();
+			dropPause("user_identities");
+		}
+	}
+
 	/** 이메일과 비밀번호로 로그인할 수 있는 사용자를 만들고 로그인한다. */
 	private Account signUp(String nickname) throws Exception {
 		String email = "deletion-" + UUID.randomUUID() + "@example.com";
